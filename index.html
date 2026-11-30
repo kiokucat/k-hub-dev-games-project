@@ -24,7 +24,73 @@
     <meta property="og:description" content="Google風UIのゲームハブ。ブラウザですぐ遊べるゲームを50種類+収録。">
     <meta property="og:image" content="icon-512.png">
     <meta name="twitter:card" content="summary">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,apps,star,arrow_back,auto_awesome,chat,close,mic,notifications,photo_camera,search,send,table_chart_view,timer_10_alt_1,trending_up,visibility,bar_chart,help,chevron_right,open_in_new,menu_book&display=block">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,apps,star,arrow_back,auto_awesome,chat,close,mic,notifications,photo_camera,search,send,table_chart_view,timer_10_alt_1,trending_up,visibility,bar_chart,help,chevron_right,open_in_new,menu_book&display=block" onerror="window.__iconFail&&window.__iconFail()">
+
+    <script>
+    /* Material Symbols 読み込み待ち: 読み込み完了まで「add」等の文字を隠し、15秒で読めなければ絵文字にフォールバック */
+    (function () {
+        var root = document.documentElement;
+        var FONT = "24px 'Material Symbols Outlined'";
+        var TIMEOUT = 15000;
+        var done = false;
+        var FALLBACK = {
+            add: '＋', apps: '▦', star: '☆', arrow_back: '←', auto_awesome: '✨', chat: '💬',
+            close: '✕', mic: '🎤', notifications: '🔔', photo_camera: '📷', search: '🔍',
+            send: '➤', table_chart_view: '📊', timer_10_alt_1: '⏱', trending_up: '📈',
+            visibility: '👁', bar_chart: '📊', help: '❓', chevron_right: '›',
+            open_in_new: '↗', menu_book: '📖'
+        };
+        root.classList.add('icons-loading');
+
+        function convert(el) {
+            if (!el || el.nodeType !== 1 || !el.classList.contains('material-symbols-outlined')) return;
+            var t = el.textContent.trim();
+            if (FALLBACK[t]) { el.setAttribute('data-icon', t); el.textContent = FALLBACK[t]; }
+        }
+        function convertAll(node) {
+            if (node.nodeType !== 1) return;
+            convert(node);
+            var list = node.querySelectorAll ? node.querySelectorAll('.material-symbols-outlined') : [];
+            for (var i = 0; i < list.length; i++) convert(list[i]);
+        }
+        function ok() {
+            if (done) return;
+            done = true;
+            root.classList.remove('icons-loading');
+        }
+        function fail() {
+            if (done) return;
+            done = true;
+            root.classList.remove('icons-loading');
+            root.classList.add('icons-fallback');
+            var start = function () {
+                convertAll(document.body);
+                new MutationObserver(function (muts) {
+                    muts.forEach(function (m) {
+                        if (m.type === 'childList') {
+                            m.addedNodes.forEach(convertAll);
+                            if (m.target.nodeType === 1) convert(m.target);
+                        } else if (m.type === 'characterData' && m.target.parentNode) {
+                            convert(m.target.parentNode);
+                        }
+                    });
+                }).observe(document.body, { childList: true, subtree: true, characterData: true });
+            };
+            if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+        }
+        window.__iconFail = fail;
+
+        setTimeout(fail, TIMEOUT);
+        function check() {
+            if (done) return;
+            if (!document.fonts || !document.fonts.load) { ok(); return; }
+            document.fonts.load(FONT, 'add').then(function (faces) {
+                if (faces && faces.length) ok(); else setTimeout(check, 250);
+            }, function () { setTimeout(check, 500); });
+        }
+        check();
+    })();
+    </script>
     <style>
         body {
             margin: 0;
@@ -54,6 +120,22 @@
             -webkit-font-feature-settings: 'liga';
             -webkit-font-smoothing: antialiased;
             user-select: none;
+        }
+
+
+        /* アイコンフォント読み込み中は文字(add等)を隠し、幅だけ確保する */
+        html.icons-loading .material-symbols-outlined {
+            color: transparent !important;
+            width: 1em;
+            overflow: hidden;
+            vertical-align: bottom;
+        }
+        /* 15秒で読めなかった場合の絵文字フォールバック */
+        html.icons-fallback .material-symbols-outlined {
+            font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+            font-feature-settings: normal;
+            -webkit-font-feature-settings: normal;
+            font-variation-settings: normal;
         }
 
         header {
