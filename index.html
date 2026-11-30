@@ -1090,11 +1090,281 @@
         @keyframes rain { to { background-position: -30px 110px; } }
         @keyframes rain2 { to { background-position: -46px 160px; } }
         @media (prefers-reduced-motion: reduce) { .scene-layer *, .scene-layer.wipe { animation: none !important; } }
+
+        /* ============================================================
+           🧊 Glassmorphism（すりガラス）テーマ
+           - 裏背景: #glassBg にカラフルなグラデーション球・リング・図形をふわふわ配置
+           - ガラス: 半透明の白 + backdrop-filter: blur + 上辺/左辺の明るいハイライト + やわらかい影
+           ============================================================ */
+        :root {
+            --gl-blur: blur(18px) saturate(170%);
+            --gl-fill: linear-gradient(135deg, rgba(255,255,255,.46) 0%, rgba(255,255,255,.16) 100%);
+            --gl-edge: rgba(255,255,255,.16);   /* 右・下の縁（うっすら） */
+            --gl-hi-t: rgba(255,255,255,.92);   /* 上辺のハイライト */
+            --gl-hi-l: rgba(255,255,255,.78);   /* 左辺のハイライト */
+            --gl-sh: 0 10px 30px rgba(38,28,120,.26), 0 2px 8px rgba(38,28,120,.10);
+            --gl-in: inset 1.5px 1.5px 0 rgba(255,255,255,.7), inset -1px -1px 0 rgba(255,255,255,.10), inset 0 0 22px rgba(255,255,255,.10);
+            --gl-sheen: linear-gradient(120deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.14) 22%, rgba(255,255,255,0) 46%, rgba(255,255,255,.10) 100%);
+        }
+        html[data-tone="dark"] {
+            --gl-fill: linear-gradient(135deg, rgba(255,255,255,.24) 0%, rgba(255,255,255,.06) 100%);
+            --gl-edge: rgba(255,255,255,.10);
+            --gl-hi-t: rgba(255,255,255,.62);
+            --gl-hi-l: rgba(255,255,255,.46);
+            --gl-sh: 0 12px 34px rgba(0,0,12,.45), 0 2px 8px rgba(0,0,12,.25);
+            --gl-in: inset 1.5px 1.5px 0 rgba(255,255,255,.34), inset -1px -1px 0 rgba(255,255,255,.05), inset 0 0 22px rgba(255,255,255,.05);
+            --gl-sheen: linear-gradient(120deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.08) 22%, rgba(255,255,255,0) 46%, rgba(255,255,255,.05) 100%);
+        }
+
+        /* ---- 🎨 裏背景：ぼかしが分かるよう、色と形をたっぷり ---- */
+        #glassBg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --k: 1; }
+        #glassBg i { position: absolute; display: block; will-change: transform;
+                     animation: gbFloat var(--d, 18s) ease-in-out infinite alternate; animation-delay: var(--dl, 0s); }
+        @keyframes gbFloat {
+            from { transform: translate3d(0, 0, 0) rotate(var(--r0, 0deg)); }
+            to   { transform: translate3d(var(--dx, 24px), var(--dy, -34px), 0) rotate(var(--r1, 14deg)); }
+        }
+        /* やわらかい色のかたまり（大きなグラデーション） */
+        #glassBg .gb-blob { width: min(72vw, 640px); aspect-ratio: 1; border-radius: 50%; opacity: .85;
+                            background: radial-gradient(circle at 50% 50%, var(--c) 0%, transparent 68%); }
+        #glassBg .b1 { --c: #ff5c93; left: -14vw; top: -14vh; --d: 22s; --dx: 50px; --dy: 40px; }
+        #glassBg .b2 { --c: #7c5cff; right: -16vw; top: 0; --d: 26s; --dx: -40px; --dy: 50px; --dl: -6s; }
+        #glassBg .b3 { --c: #12e0b4; left: -12vw; bottom: -6vh; --d: 24s; --dx: 40px; --dy: -50px; --dl: -3s; }
+        #glassBg .b4 { --c: #ffb02e; right: -12vw; bottom: -10vh; --d: 28s; --dx: -50px; --dy: -30px; --dl: -9s; }
+        #glassBg .b5 { --c: #3d8bff; left: calc(50% - min(30vw, 260px)); top: 24vh; width: min(60vw, 520px); opacity: .7; --d: 30s; --dx: 30px; --dy: 30px; }
+        /* くっきりした図形（ガラスの縁にかかるとぼけ方が分かる） */
+        #glassBg .gb { width: calc(var(--s) * var(--k)); height: calc(var(--s) * var(--k) * var(--ar, 1));
+                       left: calc(50% + var(--x) * var(--k)); top: var(--y); }
+        #glassBg .gb-orb { border-radius: 50%; background: linear-gradient(135deg, var(--a), var(--b));
+                           box-shadow: inset -14px -18px 34px rgba(0,0,60,.16), inset 12px 12px 26px rgba(255,255,255,.55), 0 18px 40px rgba(40,20,120,.25); }
+        #glassBg .gb-ring { border-radius: 50%;
+                            background: conic-gradient(from 20deg, #ff6b9a, #ffd36b, #7be8c8, #6aa8ff, #b28bff, #ff6b9a);
+                            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 22px), #000 calc(100% - 21px));
+                                    mask: radial-gradient(farthest-side, transparent calc(100% - 22px), #000 calc(100% - 21px)); }
+        #glassBg .gb-sq { border-radius: 28%; background: linear-gradient(135deg, var(--a), var(--b));
+                          box-shadow: inset 10px 10px 22px rgba(255,255,255,.5), 0 16px 34px rgba(40,20,120,.22); }
+        #glassBg .gb-tri { background: linear-gradient(160deg, var(--a), var(--b)); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+        #glassBg .gb-pill { border-radius: 999px; background: linear-gradient(90deg, var(--a), var(--b));
+                            box-shadow: inset 8px 8px 20px rgba(255,255,255,.45), 0 14px 30px rgba(40,20,120,.2); }
+        #glassBg .o1 { --s: 210px; --x: -470px; --y: 36vh; --a: #ff5c93; --b: #ffb36b; --d: 16s; --dy: -40px; }
+        #glassBg .o2 { --s: 150px; --x: 260px;  --y: 49vh; --a: #7c5cff; --b: #3d8bff; --d: 19s; --dx: -30px; --dl: -4s; }
+        #glassBg .o3 { --s: 84px;  --x: 330px; --y: 64vh; --a: #12e0b4; --b: #8cf5d9; --d: 14s; --dl: -2s; }
+        #glassBg .r1 { --s: 270px; --x: -135px; --y: 52vh; --d: 34s; --r0: 0deg; --r1: 90deg; --dx: 0px; --dy: 16px; }
+        #glassBg .s1 { --s: 150px; --x: 150px;  --y: 22vh; --a: #ffd36b; --b: #ff8a5c; --r0: 18deg; --r1: 52deg; --d: 21s; }
+        #glassBg .s2 { --s: 110px; --x: -330px; --y: 62vh; --a: #6aa8ff; --b: #b28bff; --r0: -12deg; --r1: -48deg; --d: 23s; --dl: -7s; }
+        #glassBg .t1 { --s: 140px; --x: 390px;  --y: 30vh; --ar: .9; --a: #ff6b9a; --b: #ffcf6b; --r0: -10deg; --r1: 24deg; --d: 20s; }
+        #glassBg .t2 { --s: 100px; --x: -250px; --y: 14vh; --ar: .9; --a: #12e0b4; --b: #3d8bff; --r0: 14deg; --r1: -26deg; --d: 25s; --dl: -5s; }
+        #glassBg .p1 { --s: 300px; --ar: .3; --x: -40px; --y: 68vh; --a: #b28bff; --b: #ff6b9a; --r0: -8deg; --r1: 8deg; --d: 27s; }
+        @media (max-width: 720px) { #glassBg { --k: .62; } }
+        @media (prefers-reduced-motion: reduce) { #glassBg i { animation: none; } }
+
+        /* ---- 🧊 ガラスの部品（検索窓・ボタン・ヘッダーリンク・チャット通知） ---- */
+        .search-box, .btn, .chat-hint, .hdr-left a {
+            position: relative;
+            background: var(--gl-fill);
+            -webkit-backdrop-filter: var(--gl-blur); backdrop-filter: var(--gl-blur);
+            border: 1px solid var(--gl-edge);
+            border-top-color: var(--gl-hi-t);
+            border-left-color: var(--gl-hi-l);
+            box-shadow: var(--gl-sh), var(--gl-in), var(--glow);
+            color: var(--ink);
+        }
+        /* ガラスの「反射」：斜めに走る光沢 */
+        .search-box::before, .btn::before, .chat-hint::before, .hdr-left a::before {
+            content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+            background: var(--gl-sheen);
+        }
+        .hdr-left a { border-radius: 999px; padding: 8px 18px; margin: 6px 0; }
+        .hdr-left a { transition: transform .6s cubic-bezier(.22,.61,.36,1), --lit .7s cubic-bezier(.22,.61,.36,1); }
+        .hdr-left a:hover { text-decoration: none; transform: translateY(-1px); box-shadow: var(--gl-sh), var(--gl-in), var(--glow); }
+
+        /* ボタン：ホバーで持ち上がり、光がスッと走る */
+        .btn { overflow: hidden; border-radius: 999px; height: 40px; font-weight: 500; letter-spacing: .02em;
+               transition: transform .6s cubic-bezier(.22,.61,.36,1), --lit .7s cubic-bezier(.22,.61,.36,1); }
+        .lucky-trigger-btn { padding: 0 !important; }
+        .ai-btn, .suggest-menu .suggest-bell { position: relative; isolation: isolate; }
+        .btn:hover { transform: translateY(-2px); color: var(--ink); background: var(--gl-fill);
+                     border: 1px solid var(--gl-edge); border-top-color: var(--gl-hi-t); border-left-color: var(--gl-hi-l);
+                     box-shadow: var(--gl-sh), var(--gl-in), var(--glow); }
+        .btn:active { transition-duration: .15s; transform: translateY(0) scale(.98); box-shadow: 0 6px 16px rgba(38,28,120,.24), var(--gl-in); }
+        .btn:focus-visible { outline: 2px solid rgba(255,255,255,.9); outline-offset: 3px; }
+        .lucky-trigger-btn { min-width: 190px !important; }
+        .roulette-viewport, .roulette-item { height: 38px; line-height: 38px; }
+
+        /* 検索窓 */
+        .search-box { background: var(--gl-fill); }
+        .search-box { transition: --lit .7s cubic-bezier(.22,.61,.36,1), border-radius .2s; }
+        .search-box:hover { border: 1px solid var(--gl-edge); border-top-color: var(--gl-hi-t); border-left-color: var(--gl-hi-l);
+                            box-shadow: var(--gl-sh), var(--gl-in), var(--glow); }
+        .search-box:focus-within, .search-box.open {
+            border: 1px solid var(--gl-edge); border-top-color: var(--gl-hi-t); border-left-color: var(--gl-hi-l);
+            box-shadow: 0 0 0 3px rgba(150,120,255,.38), 0 16px 42px rgba(38,28,120,.34), var(--gl-in), var(--glow); }
+        .search-box.open { border-radius: 28px 28px 0 0; border-bottom-color: transparent; }
+        .search-input { color: var(--ink); }
+        .search-icon { color: var(--ink); }
+        .search-icon.is-trend { color: #188038; }
+        html[data-tone="dark"] .search-icon.is-trend { color: #6ee7a0; }
+        .search-ticker { color: var(--ink-sub); }
+        .sa-btn { color: var(--ink); }
+        .sa-btn { transition: background .5s ease, box-shadow .6s ease; }
+        .sa-btn:hover { background: rgba(255,255,255,.38); box-shadow: 0 0 16px rgba(255,255,255,.5), inset 1px 1px 0 rgba(255,255,255,.6); }
+        .ai-btn { color: var(--ink); background: linear-gradient(135deg, rgba(255,255,255,.55), rgba(255,255,255,.22));
+                  border: 1px solid rgba(255,255,255,.25); border-top-color: rgba(255,255,255,.9); border-left-color: rgba(255,255,255,.8);
+                  box-shadow: 0 4px 12px rgba(38,28,120,.16), inset 1px 1px 0 rgba(255,255,255,.6), var(--glow); transition: transform .6s cubic-bezier(.22,.61,.36,1), --lit .7s cubic-bezier(.22,.61,.36,1); }
+        .ai-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(38,28,120,.16), inset 1px 1px 0 rgba(255,255,255,.7), var(--glow); }
+        .site-count { background: rgba(255,255,255,.34); color: var(--ink-sub); box-shadow: inset 1px 1px 0 rgba(255,255,255,.55); }
+        .site-count .sc-label { color: var(--ink-sub); }
+
+        /* サジェスト（検索窓の下に開くすりガラス） */
+        .suggest { background: linear-gradient(160deg, rgba(255,255,255,.76), rgba(255,255,255,.58));
+                   -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
+                   border: 1px solid var(--gl-edge); border-top: 0; border-left-color: var(--gl-hi-l);
+                   box-shadow: 0 20px 44px rgba(38,28,120,.32), inset 1.5px 0 0 rgba(255,255,255,.6); }
+        .suggest-item:hover, .suggest-item.active { background: rgba(255,255,255,.55); }
+        .suggest-menu { background: rgba(255,255,255,.26); border-top: 1px solid rgba(255,255,255,.7); gap: 6px; padding: 8px 8px 10px; }
+        .suggest-menu .suggest-bell { background: linear-gradient(135deg, rgba(255,255,255,.62), rgba(255,255,255,.26));
+                                      border: 1px solid rgba(255,255,255,.3); border-top-color: rgba(255,255,255,.95); border-left-color: rgba(255,255,255,.85);
+                                      border-radius: 14px; box-shadow: 0 4px 12px rgba(38,28,120,.14), inset 1px 1px 0 rgba(255,255,255,.7), var(--glow);
+                                      transition: transform .6s cubic-bezier(.22,.61,.36,1), --lit .7s cubic-bezier(.22,.61,.36,1); }
+        .suggest-menu .suggest-bell:hover { transform: translateY(-2px);
+                                            box-shadow: 0 4px 12px rgba(38,28,120,.14), inset 1px 1px 0 rgba(255,255,255,.85), var(--glow); }
+        /* 夜（ダーク調）はサジェストも暗いガラスにして文字色を反転 */
+        html[data-tone="dark"] .suggest { background: linear-gradient(160deg, rgba(255,255,255,.20), rgba(255,255,255,.08)); }
+        html[data-tone="dark"] .suggest-menu { background: rgba(255,255,255,.07); border-top-color: rgba(255,255,255,.28); }
+        html[data-tone="dark"] .suggest-menu .suggest-bell { background: linear-gradient(135deg, rgba(255,255,255,.26), rgba(255,255,255,.08));
+                                                             border-color: rgba(255,255,255,.14); border-top-color: rgba(255,255,255,.55); border-left-color: rgba(255,255,255,.4);
+                                                             color: var(--ink); box-shadow: 0 4px 12px rgba(0,0,12,.3), inset 1px 1px 0 rgba(255,255,255,.3), var(--glow); }
+        html[data-tone="dark"] .suggest-item:hover, html[data-tone="dark"] .suggest-item.active { background: rgba(255,255,255,.14); }
+        html[data-tone="dark"] .suggest-name { color: var(--ink); }
+        html[data-tone="dark"] .suggest-tags, html[data-tone="dark"] .suggest-head, html[data-tone="dark"] .suggest-counts,
+        html[data-tone="dark"] .suggest-empty, html[data-tone="dark"] .suggest-icon,
+        html[data-tone="dark"] .suggest-bell .material-symbols-outlined { color: var(--ink-sub); }
+        html[data-tone="dark"] .suggest-counts .cnt.live { color: #6ee7a0; }
+
+        /* チャット通知（検索の下） */
+        .chat-hint { transition: transform .6s cubic-bezier(.22,.61,.36,1), --lit .7s cubic-bezier(.22,.61,.36,1); }
+        .chat-hint:hover { transform: translateY(-2px);
+                           box-shadow: var(--gl-sh), var(--gl-in), var(--glow); }
+        .chat-hint { color: var(--ink); }
+        html[data-tone="dark"] .ch-body { color: var(--ink); }
+        html[data-tone="dark"] .ch-name { color: #d7ccff; }
+        html[data-tone="dark"] .ch-ico { color: #c9baff; }
+
+        /* フッター */
+        footer { background: linear-gradient(180deg, rgba(255,255,255,.36), rgba(255,255,255,.14));
+                 -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
+                 border-top: 1px solid var(--gl-hi-t); box-shadow: 0 -8px 30px rgba(38,28,120,.14), inset 0 1.5px 0 rgba(255,255,255,.55); }
+        html[data-tone="dark"] footer { background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.04)); border-top-color: rgba(255,255,255,.4); }
+
+        /* ---- 🪟 モーダル（お知らせ / ヘルプ / 統計 / チャット）：暗幕 + 大きなすりガラスのパネル ---- */
+        .bell-modal, .help-modal, .stats-modal, .chat-modal { background: rgba(28,22,72,.34); }
+        .bell-dialog, .help-dialog, .stats-dialog, .chat-dialog {
+            background: linear-gradient(150deg, rgba(255,255,255,.80), rgba(255,255,255,.60));
+            -webkit-backdrop-filter: blur(30px) saturate(185%); backdrop-filter: blur(30px) saturate(185%);
+            border: 1px solid var(--gl-edge); border-top-color: rgba(255,255,255,.95); border-left-color: rgba(255,255,255,.85);
+            border-radius: 24px;
+            box-shadow: 0 30px 80px rgba(20,14,80,.45), 0 4px 14px rgba(20,14,80,.16), inset 1.5px 1.5px 0 rgba(255,255,255,.7), inset 0 0 40px rgba(255,255,255,.12);
+        }
+        @media (max-width: 640px) { .bell-dialog, .help-dialog, .chat-dialog { border-radius: 0; } }
+        .bell-head { border-bottom: 1px solid rgba(255,255,255,.65); background: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0)); }
+        .bell-list { border-right: 1px solid rgba(255,255,255,.65); }
+        .bell-row:hover { background: rgba(255,255,255,.5); }
+        .bell-row[aria-current="true"] { background: rgba(255,255,255,.72); border-left-color: #7c5cff; box-shadow: inset 1px 1px 0 rgba(255,255,255,.8); }
+        .bell-icon-btn:hover { background: rgba(255,255,255,.6); }
+        .stats-row { border-bottom-color: rgba(255,255,255,.6); }
+        .stats-group { color: #5b3fd6; }
+        .help-pages { border-top-color: rgba(255,255,255,.65); }
+        .help-page-row { border-bottom-color: rgba(255,255,255,.6); border-radius: 10px; }
+        .help-page-row:hover { background: rgba(255,255,255,.5); }
+        .ms-btn { background: linear-gradient(135deg, rgba(255,255,255,.8), rgba(255,255,255,.4)); color: #3c4043;
+                  border: 1px solid rgba(255,255,255,.7); box-shadow: 0 3px 10px rgba(38,28,120,.14), inset 1px 1px 0 rgba(255,255,255,.8); }
+        .ms-btn:hover:not(:disabled) { background: #fff; }
+        .chat-form { border-top: 1px solid rgba(255,255,255,.65); background: linear-gradient(0deg, rgba(255,255,255,.3), rgba(255,255,255,0)); }
+        .chat-form input { background: rgba(255,255,255,.62); border: 1px solid rgba(255,255,255,.85); box-shadow: inset 1px 1px 3px rgba(38,28,120,.08); }
+        .chat-form input:focus { border-color: #7c5cff; box-shadow: 0 0 0 3px rgba(124,92,255,.22); }
+        .chat-send { background: linear-gradient(135deg, #7c5cff, #3d8bff); box-shadow: 0 6px 16px rgba(80,60,200,.4), inset 1px 1px 0 rgba(255,255,255,.45); }
+        .chat-send:hover:not(:disabled) { filter: brightness(1.08); }
+
+        /* 日付が変わった時のカードもガラスに */
+        .df-card { background: linear-gradient(150deg, rgba(255,255,255,.82), rgba(255,255,255,.62));
+                   border: 1px solid rgba(255,255,255,.5); border-top-color: rgba(255,255,255,.95); border-left-color: rgba(255,255,255,.85);
+                   box-shadow: 0 24px 64px rgba(20,14,80,.45), inset 1.5px 1.5px 0 rgba(255,255,255,.7); }
+
+
+        /* ============================================================
+           💡 カーソル＝光源（JS が --mx / --my / --px をカーソル位置に更新）
+           1) ガラス内部：カーソル位置を中心に radial-gradient の光がやわらかく拡散
+           2) フチ：カーソルに近い部分のボーダーだけが明るく反射
+           3) 照り返し：要素の下側・周囲の背景に、淡い白と紫の光が box-shadow でにじむ
+           光量は --lit（0→1）をゆっくり補間するので、出入りも滑らか
+           ============================================================ */
+        @property --lit { syntax: '<number>'; inherits: false; initial-value: 0; }
+        .btn, .search-box, .chat-hint, .hdr-left a, .ai-btn, .suggest-menu .suggest-bell, .bell-dialog, .help-dialog, .stats-dialog, .chat-dialog {
+            --mx: 50%; --my: 0%; --px: .5; --lr: 190px;
+            --glow: calc((var(--px) - .5) * 36px * var(--lit)) calc(16px + 12px * var(--lit)) calc(34px + 26px * var(--lit)) -6px rgba(255,255,255,calc(.6 * var(--lit))),
+                    calc((var(--px) - .5) * 52px * var(--lit)) calc(26px * var(--lit)) calc(72px * var(--lit)) rgba(176,146,255,calc(.5 * var(--lit)));
+        }
+        .btn:hover, .search-box:hover, .chat-hint:hover, .hdr-left a:hover, .ai-btn:hover, .suggest-menu .suggest-bell:hover, .bell-dialog:hover, .help-dialog:hover, .stats-dialog:hover, .chat-dialog:hover { --lit: 1; }
+        .btn, .ai-btn, .hdr-left a, .suggest-menu .suggest-bell { --lr: 92px; }
+        .chat-hint { --lr: 150px; }
+        .search-box { --lr: 230px; }
+        .bell-dialog, .help-dialog, .stats-dialog, .chat-dialog { position: relative; --lr: 320px;
+            box-shadow: 0 30px 80px rgba(20,14,80,.45), 0 4px 14px rgba(20,14,80,.16), inset 1.5px 1.5px 0 rgba(255,255,255,.7), inset 0 0 40px rgba(255,255,255,.12), var(--glow);
+            transition: --lit .6s cubic-bezier(.22,.61,.36,1); }
+        .chat-dialog { transition: transform .2s ease, --lit .6s cubic-bezier(.22,.61,.36,1); }
+        /* 内部の拡散光（斜めの光沢の上に重ねる） */
+        .btn::before,
+        .search-box::before,
+        .chat-hint::before,
+        .hdr-left a::before,
+        .ai-btn::before,
+        .suggest-menu .suggest-bell::before,
+        .bell-dialog::before,
+        .help-dialog::before,
+        .stats-dialog::before,
+        .chat-dialog::before {
+            content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+            background:
+                radial-gradient(circle var(--lr) at var(--mx) var(--my), rgba(255,255,255,calc(.5 * var(--lit))) 0%, rgba(214,200,255,calc(.18 * var(--lit))) 40%, rgba(255,255,255,0) 72%),
+                var(--gl-sheen);
+        }
+        /* フチの反射：ボーダー部分だけをマスクで抜き出し、カーソルに近い所を明るく */
+        .btn::after,
+        .search-box::after,
+        .chat-hint::after,
+        .hdr-left a::after,
+        .ai-btn::after,
+        .suggest-menu .suggest-bell::after,
+        .bell-dialog::after,
+        .help-dialog::after,
+        .stats-dialog::after,
+        .chat-dialog::after {
+            content: ''; position: absolute; inset: 0; padding: 2px; border-radius: inherit; pointer-events: none; z-index: 1;
+            background: radial-gradient(circle calc(var(--lr) * .8) at var(--mx) var(--my), rgba(255,255,255,var(--lit)) 0%, rgba(222,208,255,calc(.6 * var(--lit))) 40%, rgba(255,255,255,0) 76%);
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+                    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask-composite: exclude;
+        }
+
+        /* backdrop-filter 非対応ブラウザ向け：透け感を減らして読みやすく */
+        @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+            .search-box, .btn, .chat-hint, .hdr-left a, .ai-btn { background: rgba(255,255,255,.82); }
+            .suggest, .bell-dialog, .help-dialog, .stats-dialog, .chat-dialog { background: rgba(255,255,255,.96); }
+            footer { background: rgba(255,255,255,.85); }
+        }
     </style>
 </head>
 <body>
 
-    <div id="sky" aria-hidden="true"><div id="skyOrb"></div><canvas id="skyFx"></canvas></div>
+    <div id="sky" aria-hidden="true"><div id="skyOrb"></div><canvas id="skyFx"></canvas>
+        <div id="glassBg" aria-hidden="true">
+            <i class="gb-blob b1"></i><i class="gb-blob b2"></i><i class="gb-blob b3"></i><i class="gb-blob b4"></i><i class="gb-blob b5"></i>
+            <i class="gb gb-orb o1"></i><i class="gb gb-orb o2"></i><i class="gb gb-orb o3"></i>
+            <i class="gb gb-ring r1"></i>
+            <i class="gb gb-sq s1"></i><i class="gb gb-sq s2"></i>
+            <i class="gb gb-tri t1"></i><i class="gb gb-tri t2"></i>
+            <i class="gb gb-pill p1"></i>
+        </div>
+    </div>
     <div id="dayFlip" aria-hidden="true"><div class="df-card"><div class="df-msg">日付が変わりました</div><div class="df-md"></div><div class="df-roll"><div class="df-col"><span></span><span></span></div></div><div class="df-wd"></div></div></div>
 
     <header>
@@ -2900,6 +3170,36 @@
             label: function () { var t = current(); return WL[t.weather] + 'の' + SL[t.scene]; }
         };
         if (q.get('dayflip') === '1') setTimeout(function () { if (window.kSkyRefresh) window.kSkyRefresh(); window.kScene.change(); }, 1200);
+    })();
+    </script>
+    <script>
+    // 💡 ガラスの光源＝マウスカーソル：ホバー中の要素に --mx / --my / --px をなめらかに渡す（CSS 側で拡散光・フチ反射・照り返しに使う）
+    (function () {
+        var SEL = '.btn, .search-box, .chat-hint, .hdr-left a, .ai-btn, .suggest-menu .suggest-bell, .bell-dialog, .help-dialog, .stats-dialog, .chat-dialog';
+        var st = new WeakMap(), active = new Set(), raf = 0;
+        function tick() {
+            raf = 0;
+            active.forEach(function (el) {
+                var s = st.get(el), dx = s.tx - s.x, dy = s.ty - s.y;
+                s.x += dx * 0.2; s.y += dy * 0.2;
+                el.style.setProperty('--mx', s.x.toFixed(1) + 'px');
+                el.style.setProperty('--my', s.y.toFixed(1) + 'px');
+                el.style.setProperty('--px', (s.w ? s.x / s.w : 0.5).toFixed(3));
+                if (Math.abs(dx) + Math.abs(dy) < 0.3) active.delete(el);
+            });
+            if (active.size) raf = requestAnimationFrame(tick);
+        }
+        document.addEventListener('pointermove', function (e) {
+            if (e.pointerType === 'touch') return;
+            for (var n = e.target; n && n.nodeType === 1; n = n.parentElement) {
+                if (!n.matches(SEL)) continue;
+                var r = n.getBoundingClientRect(), s = st.get(n), x = e.clientX - r.left, y = e.clientY - r.top;
+                if (!s) { s = { x: x, y: y, tx: x, ty: y, w: r.width }; st.set(n, s); }
+                s.tx = x; s.ty = y; s.w = r.width;
+                active.add(n);
+            }
+            if (active.size && !raf) raf = requestAnimationFrame(tick);
+        }, { passive: true });
     })();
     </script>
 </body>
