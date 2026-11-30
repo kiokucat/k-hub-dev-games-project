@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="kiokucatが開発している、k-hub(kioku-hub)です、Google風UIのゲームハブです、ゲームを50種類+遊べます、更新も不定期であります" />
-    <title>Google</title>
+    <title>k-hub</title>
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,apps,arrow_back,auto_awesome,chat,close,mic,notifications,photo_camera,search,send,table_chart_view,timer_10_alt_1,trending_up,visibility,bar_chart,help,chevron_right,open_in_new,menu_book&display=block">
@@ -16,7 +16,7 @@
             display: flex;
             flex-direction: column;
             min-height: 100vh;
-            background-color: #ffffff;
+            background-color: transparent;
             overflow-x: hidden;
             position: relative;
         }
@@ -103,10 +103,11 @@
             user-select: none;
         }
 
-        .g1, .g2 { color: #4285F4; }
-        .o1, .e { color: #EA4335; }
-        .o2 { color: #FBBC05; }
-        .l { color: #34A853; }
+        /* k-hub 独自ロゴ（ネコ耳マーク + ワードマーク） */
+        .logo { display: flex; align-items: center; justify-content: center; gap: .14em; }
+        .logo-mark { width: .9em; height: .9em; flex: none; filter: drop-shadow(0 4px 10px rgba(80,60,200,.3)); }
+        .logo-word { display: inline-flex; letter-spacing: -.03em; font-weight: 700; }
+        .lk { color: #7c5cff; } .ld { color: #ff6b9a; } .lh { color: #f5a623; } .lu { color: #17b897; } .lb { color: #3d8bff; }
 
         .search-form {
             width: 100%;
@@ -324,6 +325,7 @@
         .foot-links > div { display: flex; flex-wrap: wrap; }
         .foot-links a { padding: 15px; color: #202124; text-decoration: none; }
         .foot-links a:hover { text-decoration: underline; }
+        .foot-copy { display: block; padding: 15px; color: var(--ink, #202124); }
 
         /* 📈 検索バーの中に出す急上昇ティッカー */
         .search-box { position: relative; }
@@ -940,28 +942,176 @@
             #lensBtn, .ai-label { display: none; }
             .ai-btn { padding: 0 8px; }
         }
+
+        /* 🌤 時間帯・季節で変わる背景（色は JS が --sky-top / --sky-bot に入れる） */
+        :root { --ink:#202124; --ink-sub:#5f6368; --line:#dadce0; --foot-bg:rgba(255,255,255,.72); --hover:rgba(255,255,255,.55); }
+        html[data-tone="dark"] { --ink:#eef1ff; --ink-sub:#c3c9ea; --line:rgba(255,255,255,.18); --foot-bg:rgba(12,16,38,.55); --hover:rgba(255,255,255,.14); }
+        html { background: #0b1026; }
+        #sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+               background: linear-gradient(180deg, var(--sky-top,#4a9be8), var(--sky-bot,#bfe3ff)); }
+        #skyFx { position: absolute; inset: 0; width: 100%; height: 100%; }
+        #skyOrb { position: absolute; width: 76px; height: 76px; border-radius: 50%; transform: translate(-50%,-50%); }
+        #skyOrb.sun { background: #ffe27a; box-shadow: 0 0 60px 28px rgba(255,214,102,.4); }
+        #skyOrb.moon { background: radial-gradient(circle at 38% 36%, #fff 0 30%, #e9edff 62%, #c9d1f5 100%); box-shadow: 0 0 50px 16px rgba(200,212,255,.28); }
+        header a { color: var(--ink); }
+        .apps-btn { color: var(--ink-sub) !important; }
+        .apps-btn:hover { background: var(--hover); }
+        footer { background-color: var(--foot-bg); color: var(--ink); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+        .foot-country { border-bottom-color: var(--line); }
+        .foot-links a { color: var(--ink); }
+        .logo { font-size: clamp(52px, 17vw, 90px); }
+
+        /* 📊 月別アクセス（グラフ + 前の月へ） */
+        .stats-dialog { max-width: 460px; }
+        .ms-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 10px 0 2px; }
+        .ms-label { min-width: 110px; text-align: center; font-size: 15px; font-weight: 500; color: #202124; }
+        .ms-btn { width: 34px; height: 34px; border: 1px solid #dadce0; border-radius: 50%; background: #fff; color: #3c4043; font-size: 20px; line-height: 1; cursor: pointer; }
+        .ms-btn:hover:not(:disabled) { background: #f1f3f4; }
+        .ms-btn:disabled { opacity: .35; cursor: default; }
+        .ms-chart { margin: 10px 0 2px; }
+        .ms-svg { display: block; width: 100%; height: auto; }
+        .ms-tx { font-size: 9px; fill: #70757a; }
+        .ms-base { stroke: #dadce0; stroke-width: 1; }
+        .ms-chart.pick .ms-bar:not(.sel) { opacity: .5; }
+        .ms-empty { font-size: 13px; color: #70757a; padding: 8px 0; }
+        .ms-legend { margin: 6px 0 0; font-size: 12px; color: #5f6368; }
+        .ms-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 8px; vertical-align: -1px; }
+        .ms-legend i:first-child { margin-left: 0; }
+
+        /* ✨ 検索まわりのUI刷新（ガラス調 + フォーカス時の光） */
+        @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+        .logo { animation: rise .7s backwards; }
+        .search-form { animation: rise .7s .12s backwards; }
+        .search-box { height: 56px; border-radius: 28px; border: 1px solid rgba(255,255,255,.7); background: rgba(255,255,255,.9);
+                      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgba(30,30,90,.16);
+                      transition: box-shadow .25s, border-color .25s; }
+        .search-box:hover { box-shadow: 0 8px 28px rgba(30,30,90,.22); border-color: rgba(255,255,255,.9); }
+        .search-box:focus-within, .search-box.open { box-shadow: 0 0 0 3px rgba(124,92,255,.28), 0 10px 34px rgba(30,30,90,.28); border-color: transparent; }
+        .search-box.open { border-radius: 28px 28px 0 0; }
+        .suggest { border-radius: 0 0 28px 28px; background: rgba(255,255,255,.97); box-shadow: 0 14px 34px rgba(30,30,90,.28); }
+        .btn { border-radius: 999px; background: rgba(255,255,255,.82); border: 1px solid rgba(255,255,255,.6); color: #3c4043;
+               backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 2px 8px rgba(30,30,90,.12);
+               transition: transform .15s, box-shadow .2s, background .2s; }
+        .btn:hover { transform: translateY(-1px); background: #fff; border: 1px solid #fff; box-shadow: 0 6px 16px rgba(30,30,90,.2); }
+
+        /* 💬 検索の下に出す最新チャット（ハイライト） */
+        .chat-hint { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 560px; margin: 18px 0 0; padding: 10px 16px;
+                     border: 1px solid rgba(255,255,255,.6); border-radius: 18px; background: rgba(255,255,255,.84);
+                     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #202124; font: inherit; font-size: 14px;
+                     text-align: left; cursor: pointer; box-shadow: 0 4px 18px rgba(30,30,90,.18); transition: transform .15s, box-shadow .2s;
+                     animation: rise .7s .3s backwards; }
+        .chat-hint[hidden] { display: none; }
+        .chat-hint:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(30,30,90,.26); }
+        .ch-ico { color: #7c5cff; font-size: 22px; }
+        .ch-main { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: baseline; }
+        .ch-name { flex: none; max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #5b3fd6; }
+        .ch-body { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3c4043; }
+        .ch-new { flex: none; font-size: 11px; font-weight: 700; color: #fff; background: #ea4335; border-radius: 10px; padding: 2px 8px; }
+        .chat-hint.fresh { animation: chPulse 1.4s ease-out 3; }
+        @keyframes chPulse { 0% { box-shadow: 0 0 0 0 rgba(124,92,255,.55), 0 4px 18px rgba(30,30,90,.18); }
+                             100% { box-shadow: 0 0 0 16px rgba(124,92,255,0), 0 4px 18px rgba(30,30,90,.18); } }
+
+        /* 📅 日付が変わった時の演出 */
+        #dayFlip { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(10,12,30,.55);
+                   backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); opacity: 0; pointer-events: none; transition: opacity .4s; }
+        #dayFlip.show { opacity: 1; }
+        .df-card { background: #fff; border-radius: 22px; padding: 22px 48px 20px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.4);
+                   transform: scale(.8); transition: transform .5s cubic-bezier(.2,1.3,.4,1); }
+        #dayFlip.show .df-card { transform: scale(1); }
+        .df-msg { font-size: 13px; color: #70757a; letter-spacing: .1em; }
+        .df-md { margin-top: 6px; font-size: 20px; font-weight: 600; color: #d93025; }
+        .df-roll { height: 1.15em; overflow: hidden; font-size: 96px; font-weight: 700; line-height: 1.15; color: #202124; font-variant-numeric: tabular-nums; }
+        .df-col { display: flex; flex-direction: column; }
+        .df-col span { display: block; height: 1.15em; }
+        #dayFlip.show .df-col { animation: dfRoll 1s .55s cubic-bezier(.7,0,.2,1) forwards; }
+        @keyframes dfRoll { to { transform: translateY(-50%); } }
+        .df-wd { font-size: 16px; color: #5f6368; }
+
+        /* 🗓 年末年始の日めくりカレンダー（12/20〜1/3） */
+        .daycal { position: fixed; top: 68px; right: 14px; z-index: 5; width: 104px; filter: drop-shadow(0 8px 14px rgba(0,0,0,.28));
+                  animation: dcIn .8s cubic-bezier(.2,1.2,.4,1) backwards; }
+        .daycal[hidden] { display: none; }
+        @keyframes dcIn { from { opacity: 0; transform: translateY(-20px) rotate(4deg); } }
+        .dc-sheet { background: #fff; border-radius: 8px; overflow: hidden; text-align: center; transform-origin: 50% 0; }
+        .dc-sheet.back { position: absolute; inset: 0; transform: translateY(4px) scale(.97); opacity: .9; }
+        .dc-top { background: #d93025; color: #fff; font-size: 12px; padding: 5px 0; letter-spacing: .06em; }
+        .dc-day { font-size: 50px; font-weight: 700; line-height: 1.1; color: #202124; padding-top: 4px; }
+        .dc-wd { font-size: 12px; color: #5f6368; padding-bottom: 2px; }
+        .dc-note { font-size: 10.5px; color: #fff; background: #3c4043; padding: 4px; }
+        .dc-sheet.sun .dc-day, .dc-sheet.sun .dc-wd { color: #d93025; }
+        .dc-sheet.sat .dc-day, .dc-sheet.sat .dc-wd { color: #1a73e8; }
+        .dc-sheet.front.tear { animation: dcTear 1s ease-in forwards; }
+        @keyframes dcTear { 0% { transform: none; } 25% { transform: rotate(-4deg) translateY(-2px); }
+                            100% { transform: translate(-30px,140px) rotate(-18deg); opacity: 0; } }
+        @media (max-width: 640px) { .daycal { width: 84px; top: 62px; right: 8px; } .dc-day { font-size: 40px; } .df-roll { font-size: 76px; } }
+        @media (prefers-reduced-motion: reduce) {
+            .logo, .search-form, .chat-hint, .chat-hint.fresh, .daycal, .dc-sheet.front.tear, #dayFlip.show .df-col { animation: none; }
+            #dayFlip.show .df-col { transform: translateY(-50%); }
+        }
+
+        /* 🏞 日替わりの裏背景（天気 × 景色）と、色のなめらかな切り替え */
+        @property --sky-top { syntax: '<color>'; inherits: true; initial-value: #4a9be8; }
+        @property --sky-bot { syntax: '<color>'; inherits: true; initial-value: #bfe3ff; }
+        @property --far { syntax: '<color>'; inherits: true; initial-value: #5d7da3; }
+        @property --mid { syntax: '<color>'; inherits: true; initial-value: #3f5c85; }
+        @property --near { syntax: '<color>'; inherits: true; initial-value: #263f66; }
+        @property --sea { syntax: '<color>'; inherits: true; initial-value: #3d8bc0; }
+        @property --cloud { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+        @property --night { syntax: '<number>'; inherits: true; initial-value: 0; }
+        html { transition: --sky-top 1.8s ease, --sky-bot 1.8s ease, --far 1.8s ease, --mid 1.8s ease, --near 1.8s ease, --sea 1.8s ease, --cloud 1.8s ease, --night 1.8s ease; }
+        #scene, .scene-layer { position: absolute; inset: 0; }
+        .scene-layer.wipe { animation: wipe 1.8s cubic-bezier(.5,0,.2,1) both; }
+        @keyframes wipe { from { clip-path: circle(0% at 50% 100%); } to { clip-path: circle(150% at 50% 100%); } }
+        .sc-svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 42vh; min-height: 230px; }
+        .sc-svg svg { display: block; width: 100%; height: 100%; }
+        .sc-svg .wv { fill: none; stroke: rgba(255,255,255,.3); stroke-width: 1.6; animation: wave 6s linear infinite; }
+        @keyframes wave { to { transform: translateX(100px); } }
+        .cloud { position: absolute; left: 0; background-repeat: no-repeat; filter: blur(.6px);
+                 background-image: radial-gradient(ellipse 30% 55% at 22% 70%, var(--cloud) 98%, transparent), radial-gradient(ellipse 34% 75% at 48% 50%, var(--cloud) 98%, transparent),
+                                   radial-gradient(ellipse 28% 55% at 76% 68%, var(--cloud) 98%, transparent), radial-gradient(ellipse 50% 32% at 50% 82%, var(--cloud) 98%, transparent);
+                 animation: cloudDrift 120s linear infinite; }
+        @keyframes cloudDrift { from { transform: translateX(-40vw); } to { transform: translateX(120vw); } }
+        .sc-aurora { position: absolute; inset: 0; opacity: calc(var(--night) * .9); }
+        .sc-aurora i { position: absolute; top: 2%; height: 46%; border-radius: 50%; filter: blur(22px); mix-blend-mode: screen; transform-origin: 50% 100%;
+                       background: linear-gradient(180deg, transparent, hsla(var(--h, 140), 85%, 62%, .65) 50%, transparent); animation: auroraSway 12s ease-in-out infinite alternate; }
+        @keyframes auroraSway { from { transform: translateX(-6%) scaleY(.8) skewX(-8deg); } to { transform: translateX(8%) scaleY(1.15) skewX(8deg); } }
+        .sc-meteor { position: absolute; inset: 0; opacity: var(--night); }
+        .sc-meteor i { position: absolute; width: 140px; height: 2px; opacity: 0; background: linear-gradient(90deg, transparent, #fff); animation: meteor 9s linear infinite; }
+        @keyframes meteor { 0% { opacity: 0; transform: translate(0,0) rotate(30deg); } 3% { opacity: 1; } 14% { opacity: 0; transform: translate(380px,220px) rotate(30deg); } 100% { opacity: 0; } }
+        .sc-rainbow { position: absolute; left: 50%; bottom: 20%; width: min(120vw, 900px); aspect-ratio: 2 / 1; transform: translateX(-50%); overflow: hidden; opacity: calc((1 - var(--night)) * .55); }
+        .sc-rainbow::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 200%; border-radius: 50%; filter: blur(1.5px);
+            background: radial-gradient(circle at 50% 50%, transparent 58%, rgba(255,60,60,.6) 59%, rgba(255,160,40,.6) 61%, rgba(255,230,60,.6) 63%, rgba(80,200,90,.6) 65%, rgba(70,140,255,.6) 67%, rgba(150,90,220,.6) 69%, transparent 71%); }
+        .sc-fog { position: absolute; left: -20%; right: -20%; bottom: 6%; height: 38%; filter: blur(8px);
+                  background: radial-gradient(ellipse at center, rgba(255,255,255,.55), transparent 70%); animation: fogDrift 40s ease-in-out infinite alternate; }
+        @keyframes fogDrift { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+        .sc-rain { position: absolute; inset: 0; opacity: .55; background-image: linear-gradient(105deg, transparent 0 46%, rgba(255,255,255,.65) 47% 49%, transparent 50%);
+                   background-size: 30px 110px; animation: rain .55s linear infinite; }
+        .sc-rain.r2 { opacity: .35; background-size: 46px 160px; animation: rain2 .8s linear infinite; }
+        @keyframes rain { to { background-position: -30px 110px; } }
+        @keyframes rain2 { to { background-position: -46px 160px; } }
+        @media (prefers-reduced-motion: reduce) { .scene-layer *, .scene-layer.wipe { animation: none !important; } }
     </style>
 </head>
 <body>
 
+    <div id="sky" aria-hidden="true"><div id="skyOrb"></div><canvas id="skyFx"></canvas></div>
+    <div id="dayFlip" aria-hidden="true"><div class="df-card"><div class="df-msg">日付が変わりました</div><div class="df-md"></div><div class="df-roll"><div class="df-col"><span></span><span></span></div></div><div class="df-wd"></div></div></div>
+
     <header>
-        <nav class="hdr-left" aria-label="Google について">
-            <a href="https://about.google/" class="hdr-link">Googleについて</a>
-            <a href="https://store.google.com/jp/" class="hdr-link">ストア</a>
-        </nav>
-        <nav class="hdr-right" aria-label="Google のサービス">
-            <a href="https://mail.google.com/mail/" class="hdr-link">Gmail</a>
-            <a href="https://www.google.com/imghp" class="hdr-link">画像</a>
-            <a href="https://about.google/products/" class="apps-btn" aria-label="Google アプリ">
-                <span class="material-symbols-outlined">apps</span>
-            </a>
-            <a href="https://accounts.google.com/" class="login-btn">ログイン</a>
+        <nav class="hdr-left" aria-label="k-hub">
+            <a href="./help/index.html" class="hdr-link">k-hubについて</a>
         </nav>
     </header>
 
     <main>
-        <div class="logo">
-            <span class="g1">G</span><span class="o1">o</span><span class="o2">o</span><span class="g2">g</span><span class="l">l</span><span class="e">e</span>
+        <div class="logo" role="img" aria-label="k-hub">
+            <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true">
+                <defs><linearGradient id="kg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b6cff"/><stop offset="1" stop-color="#3d8bff"/></linearGradient></defs>
+                <path d="M10 26 L12 6 L27 17 Z M54 26 L52 6 L37 17 Z" fill="url(#kg)"/>
+                <rect x="6" y="14" width="52" height="46" rx="16" fill="url(#kg)"/>
+                <path d="M25 24 V50 M25 38 L40 25 M29.5 36.5 L41 51" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
+            <span class="logo-word"><span class="lk">k</span><span class="ld">-</span><span class="lh">h</span><span class="lu">u</span><span class="lb">b</span></span>
         </div>
 
         <form class="search-form" onsubmit="handleSearch(event)">
@@ -1032,20 +1182,22 @@
                 </button>
             </div>
         </form>
+
+        <button type="button" class="chat-hint" id="chatHint" hidden aria-label="チャットを開く">
+            <span class="material-symbols-outlined ch-ico">chat</span>
+            <span class="ch-main"><span class="ch-name" id="chName"></span><span class="ch-body" id="chBody"></span></span>
+            <span class="ch-new" id="chNew" hidden>NEW</span>
+        </button>
     </main>
 
     <footer>
         <div class="foot-country">日本</div>
         <div class="foot-links">
             <div>
-                <a href="https://ads.google.com/intl/ja_jp/home/">広告</a>
-                <a href="https://smallbusiness.withgoogle.com/">ビジネス</a>
-                <a href="https://www.google.com/search/howsearchworks/">検索の仕組み</a>
+                <a href="./help/index.html">ヘルプ</a>
             </div>
             <div>
-                <a href="https://policies.google.com/privacy">プライバシー</a>
-                <a href="https://policies.google.com/terms">規約</a>
-                <a href="https://www.google.com/preferences">設定</a>
+                <span class="foot-copy">© kiokucat / k-hub</span>
             </div>
         </div>
     </footer>
@@ -1105,6 +1257,21 @@
                 <div class="stats-row"><span class="s-label">1日当たりのHubアクセス数</span><span class="s-num" data-stat="perDayHubYear">–</span></div>
                 <div class="stats-row"><span class="s-label">1日当たりの平均総合計アクセス数</span><span class="s-num" data-stat="perDayAllYear">–</span></div>
                 <p class="stats-note">Hub＝このサイトのトップページ、総合計＝Hub＋ゲームを開いた回数。日付は日本時間で、平均は集計開始日から数えています。</p>
+
+                <p class="stats-group">月別アクセス</p>
+                <div class="ms-nav">
+                    <button type="button" class="ms-btn" id="msPrev" aria-label="前の月" disabled>‹</button>
+                    <span class="ms-label" id="msLabel">–</span>
+                    <button type="button" class="ms-btn" id="msNext" aria-label="次の月" disabled>›</button>
+                </div>
+                <div class="stats-row"><span class="s-label">この月の総合計アクセス</span><span class="s-num" id="msTotal">–</span></div>
+                <div class="stats-row"><span class="s-label">この月のHubアクセス数</span><span class="s-num" id="msHub">–</span></div>
+                <div class="stats-row"><span class="s-label">1日当たりの平均総合計</span><span class="s-num" id="msAvg">–</span></div>
+                <p class="ms-legend"><i style="background:#1a73e8"></i>Hub<i style="background:#8ab4f8"></i>ゲーム</p>
+                <div class="ms-chart" id="msDaily"></div>
+                <p class="stats-group">月ごとの推移（押すとその月を表示）</p>
+                <div class="ms-chart pick" id="msMonths"></div>
+                <p class="stats-note" id="msNote"></p>
             </div>
         </div>
     </div>
@@ -2197,6 +2364,543 @@
                 else { loadChat(); startPolling(); }
             });
         })();
+    </script>
+    <script>
+    // 🌤 時間帯・季節・日替わりの空（確認用: ?sky=18:30 &month=12）
+    (function () {
+        var root = document.documentElement;
+        var orb = document.getElementById('skyOrb'), cv = document.getElementById('skyFx');
+        if (!orb || !cv || !cv.getContext) return;
+        var ctx = cv.getContext('2d');
+        if (!ctx) return;
+        var KEYS = [
+            [0, '#0b1026', '#1b2447'], [4.5, '#0f1a3d', '#2b3a6b'], [5.5, '#3b4a85', '#f2a07a'],
+            [6.5, '#6aa7e0', '#ffd2a1'], [9, '#4a9be8', '#bfe3ff'], [12, '#3d92ea', '#b4dcff'],
+            [15.5, '#4f9be0', '#cfe6f7'], [17.5, '#5b78c9', '#ffb184'], [18.5, '#3b3f86', '#e77f6e'],
+            [19.5, '#1c2352', '#5a4a8a'], [21, '#0f1633', '#232c58'], [24, '#0b1026', '#1b2447']
+        ].map(function (k) { return [k[0], hex(k[1]), hex(k[2])]; });
+        var TINTS = [hex('#ffb7d5'), hex('#66e0ff'), hex('#ff9a4d'), hex('#cfe8ff')]; // 春 夏 秋 冬
+        var KINDS = ['petal', 'firefly', 'leaf', 'snow'];
+        var LEAF = ['#e8803a', '#d9582b', '#e9b13c'];
+        var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var q = new URLSearchParams(location.search);
+        var W = 0, H = 0, stars = [], parts = [], kind = '', starAmt = 0, raf = 0, last = 0, T = 0;
+
+        // 日ごとのテーマ（天気 × 景色 × 差し色）：同じ日は誰が開いても同じ
+        var WEATHERS = ['clear', 'clear', 'clear', 'cloudy', 'rain', 'fog', 'aurora', 'meteor', 'rainbow'];
+        var SCENES = ['mountain', 'city', 'sea', 'hills'];
+        var ACCENTS = ['#ff9aa2', '#ffd27d', '#9be7c4', '#9ec9ff', '#c3a6ff', '#ffb88a'];
+        function daily(d) {
+            var seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+            function rnd(i) { var x = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453; return x - Math.floor(x); }
+            return { weather: WEATHERS[(rnd(1) * WEATHERS.length) | 0], scene: SCENES[(rnd(2) * SCENES.length) | 0],
+                     accent: ACCENTS[(rnd(3) * ACCENTS.length) | 0], rnd: rnd };
+        }
+        function dayDate() {
+            var p = q.get('date');
+            return (p && /^\d{4}-\d{2}-\d{2}$/.test(p)) ? new Date(+p.slice(0, 4), +p.slice(5, 7) - 1, +p.slice(8, 10)) : new Date();
+        }
+        window.kDaily = daily; window.kDayDate = dayDate;
+        function hex(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+        function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+        function css(c) { return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; }
+        function lum(c) { return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255; }
+        function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+        function sample(h) {
+            for (var i = 0; i < KEYS.length - 1; i++) {
+                if (h <= KEYS[i + 1][0]) {
+                    var t = (h - KEYS[i][0]) / (KEYS[i + 1][0] - KEYS[i][0]);
+                    return [mix(KEYS[i][1], KEYS[i + 1][1], t), mix(KEYS[i][2], KEYS[i + 1][2], t)];
+                }
+            }
+            return [KEYS[0][1], KEYS[0][2]];
+        }
+        function nowInfo() {
+            var d = new Date(), dd = dayDate(), h = d.getHours() + d.getMinutes() / 60, m = dd.getMonth();
+            var mm = parseInt(q.get('month'), 10);
+            if (mm >= 1 && mm <= 12) m = mm - 1;
+            var s = q.get('sky');
+            if (s && /^\d{1,2}:\d{2}$/.test(s)) { var p = s.split(':'); h = clamp(+p[0] + p[1] / 60, 0, 23.99); }
+            var th = daily(dd);
+            return { h: h, season: Math.floor(((m + 9) % 12) / 3), weather: th.weather, accent: th.accent,
+                     cloudy: th.weather === 'cloudy' || th.weather === 'rain' || th.weather === 'fog' };
+        }
+        function newPart(init) {
+            var r = Math.random();
+            return { x: Math.random() * W, y: init ? Math.random() * H : -12, r: kind === 'snow' ? 1.5 + r * 2.2 : 3 + r * 4,
+                     vx: (Math.random() - 0.5) * 14, vy: kind === 'snow' ? 24 + r * 30 : 18 + r * 26,
+                     ph: Math.random() * 6.28, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 2, c: LEAF[(r * 3) | 0] };
+        }
+        function seed() {
+            stars = []; parts = [];
+            var n = Math.min(160, Math.round(W * H / 9000));
+            for (var i = 0; i < n; i++) stars.push({ x: Math.random() * W, y: Math.random() * H * 0.8, r: Math.random() * 1.2 + 0.3, p: Math.random() * 6.28, s: Math.random() * 1.5 + 0.5 });
+            var pn = kind ? (W < 600 ? 22 : 40) : 0;
+            for (var j = 0; j < pn; j++) parts.push(newPart(true));
+        }
+        function resize() {
+            var dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = window.innerWidth; H = window.innerHeight;
+            cv.width = W * dpr; cv.height = H * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            seed(); draw();
+        }
+        function step(dt) {
+            parts.forEach(function (p) {
+                p.ph += dt * (kind === 'firefly' ? 1.1 : 1.2);
+                if (kind === 'firefly') { p.x += Math.cos(p.ph * 0.7) * 8 * dt; p.y += Math.sin(p.ph * 0.5) * 6 * dt; return; }
+                p.x += (p.vx + Math.sin(p.ph) * 12) * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+                if (p.y > H + 14) { p.y = -12; p.x = Math.random() * W; }
+                if (p.x < -14) p.x = W + 10; else if (p.x > W + 14) p.x = -10;
+            });
+        }
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+            if (starAmt > 0.02) {
+                stars.forEach(function (s) {
+                    ctx.globalAlpha = starAmt * (0.55 + 0.45 * Math.sin(s.p + T * s.s));
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+                });
+            }
+            parts.forEach(function (p) {
+                if (kind === 'firefly') {
+                    var a = 0.5 + 0.5 * Math.sin(p.ph * 2);
+                    ctx.globalAlpha = a * 0.28; ctx.fillStyle = '#dfff8c';
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 2.2, 0, 6.283); ctx.fill();
+                    ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, 6.283); ctx.fill();
+                    return;
+                }
+                ctx.globalAlpha = 0.85;
+                ctx.fillStyle = kind === 'snow' ? '#fff' : kind === 'petal' ? '#ffb7d5' : p.c;
+                if (kind === 'snow') { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); return; }
+                ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+                ctx.beginPath(); ctx.ellipse(0, 0, p.r * (kind === 'leaf' ? 1.6 : 1.3), p.r * 0.8, 0, 0, 6.283); ctx.fill();
+                ctx.restore();
+            });
+            ctx.globalAlpha = 1;
+        }
+        function loop(ts) {
+            var dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; T += dt;
+            step(dt); draw();
+            raf = requestAnimationFrame(loop);
+        }
+        function start() {
+            if (reduce || raf || document.hidden) return;
+            last = performance.now(); raf = requestAnimationFrame(loop);
+        }
+        function refresh() {
+            var n = nowInfo(), c = sample(n.h);
+            var top = mix(c[0], TINTS[n.season], 0.12), bot = mix(c[1], TINTS[n.season], 0.12);
+            var ac = hex(n.accent); // その日の差し色を少しだけ混ぜる
+            top = mix(top, ac, 0.07); bot = mix(bot, ac, 0.07);
+            if (n.cloudy) { // 曇り・雨・霧の日は少しくすませる
+                var gt = lum(top) * 255, gb = lum(bot) * 255;
+                top = mix(top, [gt, gt, gt], 0.45); bot = mix(bot, [gb, gb, gb], 0.45);
+            }
+            if (n.weather === 'rain') { top = mix(top, [20, 28, 50], 0.3); bot = mix(bot, [40, 50, 70], 0.25); }
+            root.style.setProperty('--sky-top', css(top));
+            root.style.setProperty('--sky-bot', css(bot));
+            var lt = lum(top);
+            root.setAttribute('data-tone', lt < 0.46 ? 'dark' : 'light');
+            var dark = clamp((0.5 - lt) / 0.35, 0, 1);
+            function sh(c, k) { return css(mix(c, [8, 12, 32], k)); } // 景色（遠・中・近）の色
+            root.style.setProperty('--far', sh(bot, 0.28));
+            root.style.setProperty('--mid', sh(bot, 0.5));
+            root.style.setProperty('--near', sh(bot, 0.72));
+            root.style.setProperty('--sea', css(mix(mix(top, bot, 0.5), [20, 80, 140], 0.4)));
+            root.style.setProperty('--cloud', css(mix([255, 255, 255], top, clamp(dark * 0.8 + (n.weather === 'rain' ? 0.45 : n.cloudy ? 0.2 : 0), 0, 0.92))));
+            root.style.setProperty('--night', dark.toFixed(3));
+            starAmt = dark * (n.weather === 'rain' ? 0 : n.cloudy ? 0.35 : 1);
+            var isDay = n.h >= 6 && n.h < 18;
+            var p = isDay ? (n.h - 6) / 12 : (n.h >= 18 ? (n.h - 18) : (n.h + 6)) / 12;
+            orb.className = isDay ? 'sun' : 'moon';
+            orb.style.left = (8 + 84 * p) + '%';
+            orb.style.top = (78 - 62 * Math.sin(Math.PI * p)) + '%';
+            orb.style.opacity = clamp(Math.sin(Math.PI * p) * 3, 0, 1) * (n.cloudy ? 0.4 : 0.92);
+            var k = KINDS[n.season];
+            if (k === 'firefly' && dark < 0.3) k = '';
+            if (n.weather === 'rain') k = '';
+            if (k !== kind) { kind = k; seed(); }
+            if (!raf) draw();
+        }
+
+        window.kSkyRefresh = refresh;
+        resize(); refresh(); start();
+        window.addEventListener('resize', resize);
+        setInterval(refresh, 60000);
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
+            else { refresh(); start(); }
+        });
+    })();
+    </script>
+    <script>
+    // 📊 月別アクセス：/api/stats?monthly=1 の { months:[{month:'2026-11', hub, total, days:[{d,hub,total}]}] } を表示
+    (function () {
+        var months = [], idx = -1, selKey = '', loading = false;
+        var NS = 'http://www.w3.org/2000/svg';
+        function $(id) { return document.getElementById(id); }
+        function num(v) { return typeof v === 'number' ? v.toLocaleString('ja-JP', { maximumFractionDigits: 1 }) : '–'; }
+        function isNum(v) { return typeof v === 'number' && isFinite(v) && v >= 0; }
+        function svgEl(name, attrs, text) {
+            var e = document.createElementNS(NS, name);
+            for (var k in attrs) e.setAttribute(k, attrs[k]);
+            if (text != null) e.textContent = text;
+            return e;
+        }
+        function ymLabel(m) { var p = m.split('-'); return p[0] + '年' + (+p[1]) + '月'; }
+        function jstToday() { try { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); } catch (e) { return ''; } }
+
+        function clean(list) {
+            if (!Array.isArray(list)) return [];
+            return list.filter(function (m) { return m && /^\d{4}-\d{2}$/.test(m.month) && isNum(m.total); })
+                .map(function (m) {
+                    var days = Array.isArray(m.days) ? m.days.filter(function (x) { return x && isNum(x.d) && isNum(x.total); }) : [];
+                    return { month: m.month, hub: isNum(m.hub) ? m.hub : 0, total: m.total, days: days };
+                })
+                .sort(function (a, b) { return a.month < b.month ? -1 : 1; });
+        }
+
+        // items: [{key,label,showLabel,hub,games,tip}]
+        function chart(box, items, sel, onPick) {
+            box.textContent = '';
+            var max = 0;
+            items.forEach(function (it) { max = Math.max(max, it.hub + it.games); });
+            if (!items.length || !max) {
+                var em = document.createElement('div'); em.className = 'ms-empty'; em.textContent = 'データがありません';
+                box.appendChild(em); return;
+            }
+            var Wd = 320, Ht = 130, padB = 18, padT = 12, base = Ht - padB, area = base - padT;
+            var svg = svgEl('svg', { viewBox: '0 0 ' + Wd + ' ' + Ht, 'class': 'ms-svg', role: 'img' });
+            var bw = Wd / items.length, gap = Math.min(3, bw * 0.2);
+            items.forEach(function (it, i) {
+                var x = i * bw + gap / 2, w = Math.max(1, bw - gap);
+                var hH = it.hub / max * area, gH = it.games / max * area;
+                var g = svgEl('g', { 'class': 'ms-bar' + (it.key === sel ? ' sel' : '') });
+                g.appendChild(svgEl('title', {}, it.tip));
+                g.appendChild(svgEl('rect', { x: x, y: base - hH, width: w, height: hH, fill: '#1a73e8' }));
+                g.appendChild(svgEl('rect', { x: x, y: base - hH - gH, width: w, height: gH, fill: '#8ab4f8' }));
+                if (onPick) {
+                    g.appendChild(svgEl('rect', { x: i * bw, y: 0, width: bw, height: base, fill: 'transparent' }));
+                    g.style.cursor = 'pointer';
+                    g.addEventListener('click', function () { onPick(it.key); });
+                }
+                svg.appendChild(g);
+                if (it.showLabel) svg.appendChild(svgEl('text', { x: x + w / 2, y: Ht - 4, 'text-anchor': 'middle', 'class': 'ms-tx' }, it.label));
+            });
+            svg.appendChild(svgEl('line', { x1: 0, y1: base + 0.5, x2: Wd, y2: base + 0.5, 'class': 'ms-base' }));
+            svg.appendChild(svgEl('text', { x: 0, y: 8, 'class': 'ms-tx' }, num(max)));
+            box.appendChild(svg);
+        }
+
+        function render() {
+            var has = idx >= 0 && months[idx];
+            $('msPrev').disabled = !has || idx <= 0;
+            $('msNext').disabled = !has || idx >= months.length - 1;
+            if (!has) {
+                $('msLabel').textContent = '–';
+                ['msTotal', 'msHub', 'msAvg'].forEach(function (id) { $(id).textContent = '–'; });
+                chart($('msDaily'), [], '', null); chart($('msMonths'), [], '', null);
+                return;
+            }
+            var m = months[idx], today = jstToday();
+            var isCur = today.slice(0, 7) === m.month;
+            var ys = +m.month.slice(0, 4), mo = +m.month.slice(5, 7);
+            var span = isCur ? (+today.slice(8, 10) || 1) : new Date(ys, mo, 0).getDate();
+            selKey = m.month;
+            $('msLabel').textContent = ymLabel(m.month) + (isCur ? '（今月）' : '');
+            $('msTotal').textContent = num(m.total);
+            $('msHub').textContent = num(m.hub);
+            $('msAvg').textContent = num(m.total / span);
+
+            var daysInMonth = new Date(ys, mo, 0).getDate(), byDay = {};
+            m.days.forEach(function (x) { byDay[x.d] = x; });
+            var di = [];
+            for (var d = 1; d <= daysInMonth; d++) {
+                var x = byDay[d] || { total: 0, hub: 0 }, hub = isNum(x.hub) ? x.hub : 0;
+                di.push({ key: d, label: String(d), showLabel: d === 1 || d % 5 === 0, hub: Math.min(hub, x.total), games: Math.max(0, x.total - hub),
+                          tip: mo + '/' + d + '　総合計 ' + num(x.total) + ' ／ Hub ' + num(hub) });
+            }
+            chart($('msDaily'), m.days.length ? di : [], '', null);
+
+            var recent = months.slice(-12).map(function (q) {
+                return { key: q.month, label: (+q.month.slice(5, 7)) + '月', showLabel: true, hub: Math.min(q.hub, q.total), games: Math.max(0, q.total - q.hub),
+                         tip: ymLabel(q.month) + '　総合計 ' + num(q.total) + ' ／ Hub ' + num(q.hub) };
+            });
+            chart($('msMonths'), recent, m.month, function (key) {
+                for (var i = 0; i < months.length; i++) if (months[i].month === key) { idx = i; render(); break; }
+            });
+        }
+
+        function load() {
+            if (loading) return;
+            loading = true;
+            $('msNote').textContent = '';
+            fetch('/api/stats?monthly=1', { cache: 'no-store' })
+                .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                .then(function (d) {
+                    months = clean(d && d.months);
+                    idx = months.length - 1;
+                    for (var i = 0; i < months.length; i++) if (months[i].month === selKey) idx = i;
+                    if (!months.length) $('msNote').textContent = '月別データはまだありません';
+                    render();
+                })
+                .catch(function () {
+                    months = []; idx = -1; render();
+                    $('msNote').textContent = '月別データを読み込めませんでした';
+                })
+                .then(function () { loading = false; });
+        }
+
+        $('msPrev').addEventListener('click', function () { if (idx > 0) { idx--; render(); } });
+        $('msNext').addEventListener('click', function () { if (idx < months.length - 1) { idx++; render(); } });
+        $('statsOpen').addEventListener('click', function () { selKey = ''; load(); });
+        render();
+    })();
+    </script>
+    <script>
+    // 📅 日付が変わった演出 / 年末年始の日めくりカレンダー / 💬 最新チャットのハイライト
+    // 確認用: ?dayflip=1（日替わり演出） &cal=1（カレンダー強制表示） &date=2026-12-30（日付を固定）
+    (function () {
+        var q = new URLSearchParams(location.search);
+        var WD = ['日', '月', '火', '水', '木', '金', '土'];
+        var cal = null, front = null, back = null, flipTimer = 0;
+        function $(id) { return document.getElementById(id); }
+        function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+        function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+        function today() {
+            var d = new Date(), p = q.get('date');
+            if (p && /^\d{4}-\d{2}-\d{2}$/.test(p)) d = new Date(+p.slice(0, 4), +p.slice(5, 7) - 1, +p.slice(8, 10));
+            return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate(), w: d.getDay() };
+        }
+        function key(t) { return t.y + '-' + t.m + '-' + t.d; }
+        function inWindow(t) { return q.get('cal') === '1' || (t.m === 12 && t.d >= 20) || (t.m === 1 && t.d <= 3); }
+        function note(t) {
+            if (t.m === 1) return t.d === 1 ? 'あけましておめでとう' : t.y + '年もよろしく';
+            var n = Math.round((new Date(t.y + 1, 0, 1) - new Date(t.y, t.m - 1, t.d)) / 86400000);
+            return n <= 1 ? '今日で' + t.y + '年おしまい' : 'あと' + n + '日で' + (t.y + 1) + '年';
+        }
+
+        // --- 日めくりカレンダー ---
+        function sheet(cls) {
+            var s = document.createElement('div');
+            s.className = 'dc-sheet ' + cls;
+            ['dc-top', 'dc-day', 'dc-wd', 'dc-note'].forEach(function (c) {
+                var e = document.createElement('div'); e.className = c; s.appendChild(e);
+            });
+            return s;
+        }
+        function fill(s, t) {
+            s.querySelector('.dc-top').textContent = t.y + '年 ' + t.m + '月';
+            s.querySelector('.dc-day').textContent = t.d;
+            s.querySelector('.dc-wd').textContent = WD[t.w] + '曜日';
+            s.querySelector('.dc-note').textContent = note(t);
+            s.classList.toggle('sun', t.w === 0);
+            s.classList.toggle('sat', t.w === 6);
+        }
+        function updateCal(t, animate) {
+            if (!inWindow(t)) { if (cal) cal.hidden = true; return; }
+            if (!cal) {
+                cal = document.createElement('div'); cal.className = 'daycal'; cal.hidden = true;
+                cal.setAttribute('aria-label', '日めくりカレンダー');
+                back = sheet('back'); front = sheet('front');
+                cal.appendChild(back); cal.appendChild(front);
+                document.body.appendChild(cal);
+            }
+            var was = !cal.hidden;
+            cal.hidden = false;
+            if (animate && was) { // 今日の1枚をめくって、次の日を出す
+                fill(back, t);
+                front.classList.add('tear');
+                setTimeout(function () { fill(front, t); front.classList.remove('tear'); }, 950);
+            } else { fill(front, t); fill(back, t); }
+        }
+
+        // --- 日付が変わった演出 ---
+        function flip(prev, t) {
+            var o = $('dayFlip'); if (!o) return;
+            o.querySelector('.df-md').textContent = t.m + '月';
+        o.querySelector('.df-msg').textContent = '日付が変わりました' + (window.kScene ? ' ・ 今日は' + window.kScene.label() : '');
+            var sp = o.querySelectorAll('.df-col span');
+            sp[0].textContent = prev.d; sp[1].textContent = t.d;
+            o.querySelector('.df-wd').textContent = WD[t.w] + '曜日';
+            o.classList.remove('show'); void o.offsetWidth; o.classList.add('show');
+            o.setAttribute('aria-hidden', 'false');
+            clearTimeout(flipTimer);
+            flipTimer = setTimeout(function () { o.classList.remove('show'); o.setAttribute('aria-hidden', 'true'); }, 3400);
+        }
+
+        var last = today();
+        updateCal(last, false);
+        function tick() {
+            var t = today();
+            if (key(t) === key(last)) return;
+            var prev = last; last = t;
+            if (window.kSkyRefresh) window.kSkyRefresh();
+            if (window.kScene) window.kScene.change();
+            flip(prev, t); updateCal(t, true);
+        }
+        setInterval(tick, 5000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+        if (q.get('dayflip') === '1') {
+            setTimeout(function () {
+                var p = new Date(last.y, last.m - 1, last.d - 1);
+                flip({ y: p.getFullYear(), m: p.getMonth() + 1, d: p.getDate(), w: p.getDay() }, last);
+                updateCal(last, true);
+            }, 1200);
+        }
+
+        // --- 検索の下の最新チャット ---
+        var hint = $('chatHint');
+        if (!hint) return;
+        var lastId = 0, seen = +(lsGet('chatHintSeen') || 0);
+        function loadHint() {
+            var modal = $('chatModal');
+            if (document.hidden || (modal && modal.classList.contains('show'))) return;
+            fetch('/api/chat', { cache: 'no-store' })
+                .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                .then(function (d) {
+                    var list = (d && d.messages) || [];
+                    if (!list.length) { hint.hidden = true; return; }
+                    var m = list[list.length - 1];
+                    $('chName').textContent = m.name;
+                    $('chBody').textContent = m.body;
+                    var fresh = lastId && m.id > lastId;
+                    lastId = m.id;
+                    hint.hidden = false;
+                    $('chNew').hidden = !(m.id > seen);
+                    if (fresh) { hint.classList.remove('fresh'); void hint.offsetWidth; hint.classList.add('fresh'); }
+                })
+                .catch(function () {});
+        }
+        hint.addEventListener('click', function () {
+            seen = lastId; lsSet('chatHintSeen', String(lastId));
+            $('chNew').hidden = true;
+            $('chatOpen').click();
+        });
+        var cc = $('chatClose');
+        if (cc) cc.addEventListener('click', function () { setTimeout(loadHint, 400); });
+        loadHint();
+        setInterval(loadHint, 30000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) loadHint(); });
+    })();
+    </script>
+    <script>
+    // 🏞 日替わりの裏背景：天気（晴れ/くもり/雨/霧/オーロラ/流れ星/虹）× 景色（山/街/海/丘）。日付が変わると円形にワイプして切り替わる
+    (function () {
+        var sky = document.getElementById('sky'), cv = document.getElementById('skyFx');
+        if (!sky || !cv || !window.kDaily) return;
+        var q = new URLSearchParams(location.search);
+        var WL = { clear: '晴れ', cloudy: 'くもり', rain: '雨', fog: '霧', aurora: 'オーロラ', meteor: '流れ星', rainbow: '虹' };
+        var SL = { mountain: '山', city: '街', sea: '海', hills: '丘' };
+        var CLOUDS = { clear: 3, cloudy: 8, rain: 9, fog: 4, aurora: 2, meteor: 2, rainbow: 4 };
+        var wrap = document.createElement('div'); wrap.id = 'scene';
+        sky.insertBefore(wrap, cv);
+        function mk(tag, cls, style) { var e = document.createElement(tag); if (cls) e.className = cls; if (style) e.style.cssText = style; return e; }
+
+        function build(th) {
+            var k = 100;
+            function r() { return th.rnd(k++); }
+            function rr(a, b) { return a + (b - a) * r(); }
+            function f(v) { return v.toFixed(0); }
+            var L = mk('div', 'scene-layer'), w = th.weather;
+            L.setAttribute('data-weather', w); L.setAttribute('data-scene', th.scene);
+
+            if (w === 'aurora') {
+                var au = mk('div', 'sc-aurora');
+                for (var i = 0; i < 3; i++) au.appendChild(mk('i', '', 'left:' + f(rr(-10, 50)) + '%;width:' + f(rr(40, 70)) + '%;animation-delay:-' + rr(0, 14).toFixed(1) + 's;--h:' + f(120 + i * 60 + rr(-15, 15))));
+                L.appendChild(au);
+            }
+            if (w === 'meteor') {
+                var me = mk('div', 'sc-meteor');
+                for (var j = 0; j < 6; j++) me.appendChild(mk('i', '', 'left:' + f(rr(0, 80)) + '%;top:' + f(rr(0, 40)) + '%;animation-duration:' + f(rr(8, 16)) + 's;animation-delay:-' + rr(0, 12).toFixed(1) + 's'));
+                L.appendChild(me);
+            }
+            if (w === 'rainbow') L.appendChild(mk('div', 'sc-rainbow'));
+
+            for (var c = 0; c < CLOUDS[w]; c++) {
+                var cw = rr(140, 320);
+                L.appendChild(mk('div', 'cloud', 'top:' + f(rr(4, 42)) + '%;width:' + f(cw) + 'px;height:' + f(cw * 0.34) + 'px;opacity:' + rr(0.55, 0.95).toFixed(2) +
+                    ';animation-duration:' + f(rr(80, 180)) + 's;animation-delay:-' + f(rr(0, 150)) + 's'));
+            }
+
+            function ridge(base, amp, step, fill) {
+                var d = 'M0 300 L0 ' + base;
+                for (var x = 0; x <= 1000; x += rr(step * 0.6, step * 1.4)) d += ' L' + f(x) + ' ' + f(base - amp * (0.3 + 0.7 * r()));
+                return '<path d="' + d + ' L1000 300 Z" style="fill:var(--' + fill + ')"/>';
+            }
+            function hill(base, a1, a2, fill, trees) {
+                var p1 = r() * 6.28, p2 = r() * 6.28, f1 = rr(0.004, 0.009), f2 = rr(0.012, 0.02);
+                function y(x) { return base - a1 * (0.5 + 0.5 * Math.sin(x * f1 + p1)) - a2 * (0.5 + 0.5 * Math.sin(x * f2 + p2)); }
+                var d = 'M0 300 L0 ' + f(y(0));
+                for (var x = 20; x <= 1000; x += 20) d += ' L' + x + ' ' + f(y(x));
+                var s = '<path d="' + d + ' L1000 300 Z" style="fill:var(--' + fill + ')"/>';
+                for (var t = 0; trees && t < 16; t++) {
+                    var tx = r() * 1000, ty = y(tx), h = rr(14, 28);
+                    s += '<path d="M' + f(tx - h * 0.3) + ' ' + f(ty + 2) + ' L' + f(tx) + ' ' + f(ty - h) + ' L' + f(tx + h * 0.3) + ' ' + f(ty + 2) + 'Z" style="fill:var(--' + fill + ')"/>';
+                }
+                return s;
+            }
+            function skyline(base, hmin, hmax, fill, windows) {
+                var b = '', wn = '', x = -10;
+                while (x < 1010) {
+                    var bw = rr(22, 58), h = rr(hmin, hmax);
+                    b += '<rect x="' + f(x) + '" y="' + f(base - h) + '" width="' + f(bw) + '" height="' + f(h + 300 - base) + '" style="fill:var(--' + fill + ')"/>';
+                    if (r() < 0.25) b += '<rect x="' + f(x + bw / 2 - 1) + '" y="' + f(base - h - rr(8, 22)) + '" width="2" height="22" style="fill:var(--' + fill + ')"/>';
+                    if (windows) for (var wx = x + 5; wx < x + bw - 6; wx += 9) for (var wy = base - h + 8; wy < base - 6; wy += 12) if (r() < 0.42) wn += '<rect x="' + f(wx) + '" y="' + f(wy) + '" width="4" height="6"/>';
+                    x += bw + rr(0, 4);
+                }
+                return { b: b, w: wn };
+            }
+            function sea() {
+                var hz = 150, bx = rr(150, 800), s = '<rect x="0" y="' + hz + '" width="1000" height="150" style="fill:var(--sea)"/>';
+                var ix = rr(60, 800);
+                s += '<path d="M' + f(ix) + ' ' + hz + ' q40 -34 90 -8 t70 8Z" style="fill:var(--far)"/>';
+                var ys = [166, 184, 208, 238, 272];
+                for (var i = 0; i < 5; i++) s += '<path class="wv" style="animation-duration:' + (4 + i * 1.5) + 's" d="M-200 ' + ys[i] + ' q25 -' + (3 + i * 1.5) + ' 50 0' + ' t50 0'.repeat(25) + '"/>';
+                s += '<path d="M' + f(bx) + ' ' + (hz - 2) + ' l22 0 l-6 8 l-12 0Z" style="fill:var(--near)"/><path d="M' + f(bx + 11) + ' ' + (hz - 2) + ' l0 -22 l14 22Z" style="fill:var(--mid)"/>';
+                return s;
+            }
+            var svg = '';
+            if (th.scene === 'mountain') svg = ridge(150, 95, 55, 'far') + ridge(195, 85, 45, 'mid') + ridge(245, 55, 30, 'near');
+            else if (th.scene === 'hills') svg = hill(190, 60, 25, 'far', 0) + hill(235, 50, 20, 'mid', 0) + hill(275, 35, 15, 'near', 1);
+            else if (th.scene === 'city') {
+                var a = skyline(215, 50, 125, 'far', false), b = skyline(268, 40, 100, 'mid', true);
+                svg = a.b + b.b + '<g style="fill:#ffd98a;opacity:var(--night)">' + b.w + '</g><rect x="0" y="268" width="1000" height="32" style="fill:var(--near)"/>';
+            } else svg = sea();
+            var holder = mk('div', 'sc-svg');
+            holder.innerHTML = '<svg viewBox="0 0 1000 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + svg + '</svg>';
+            L.appendChild(holder);
+
+            if (w === 'fog') L.appendChild(mk('div', 'sc-fog'));
+            if (w === 'rain') { L.appendChild(mk('div', 'sc-rain')); L.appendChild(mk('div', 'sc-rain r2')); }
+            return L;
+        }
+
+        function current() { return window.kDaily(window.kDayDate()); }
+        var first = current();
+        if (q.get('dayflip') === '1') { // 確認用：前日の景色から始めて、今日の景色にワイプ
+            var d = window.kDayDate();
+            first = window.kDaily(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
+        }
+        wrap.appendChild(build(first));
+
+        window.kScene = {
+            change: function () {
+                var L = build(current());
+                L.classList.add('wipe');
+                wrap.appendChild(L);
+                setTimeout(function () {
+                    L.classList.remove('wipe');
+                    while (wrap.firstChild && wrap.firstChild !== L) wrap.removeChild(wrap.firstChild);
+                }, 1900);
+            },
+            label: function () { var t = current(); return WL[t.weather] + 'の' + SL[t.scene]; }
+        };
+        if (q.get('dayflip') === '1') setTimeout(function () { if (window.kSkyRefresh) window.kSkyRefresh(); window.kScene.change(); }, 1200);
+    })();
     </script>
 </body>
 </html>

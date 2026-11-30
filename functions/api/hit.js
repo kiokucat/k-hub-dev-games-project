@@ -4,6 +4,7 @@
 //   counters … サイトのアクセス数（日本時間）："site:total"（総合計）/ "site:day:YYYY-MM-DD"（その日）/ "site:month:YYYY-MM"（その月）
 //   hits     … 1アクセス1行（直近10分・急上昇の集計用）
 //   counters … ゲームごとの総アクセス数（キーは "game:ゲーム名"）
+//   counters … ゲームを開いた回数（日本時間）："games:month:YYYY-MM"（その月）/ "games:day:YYYY-MM-DD"（その日）… 月別グラフ用
 import { query, ensureSchema, json } from './_turso.js';
 
 const KEEP_MS = 24 * 60 * 60 * 1000; // hits は直近24時間だけ残す（集計に使うのは直近2時間）
@@ -18,6 +19,8 @@ function siteKeys(now) {
     month: 'site:month:' + d.slice(0, 7),
     year: 'site:year:' + d.slice(0, 4),
     gamesYear: 'games:year:' + d.slice(0, 4), // ゲームを開いた回数（今年）
+    gamesMonth: 'games:month:' + d.slice(0, 7), // ゲームを開いた回数（今月）
+    gamesDay: 'games:day:' + d.slice(0, 10),    // ゲームを開いた回数（今日）
   };
 }
 
@@ -79,6 +82,16 @@ export async function onRequestPost({ request, env }) {
         sql: `INSERT INTO counters (key, value) VALUES (?, 1)
               ON CONFLICT(key) DO UPDATE SET value = value + 1`,
         args: [siteKeys(now).gamesYear],
+      },
+      {
+        sql: `INSERT INTO counters (key, value) VALUES (?, 1)
+              ON CONFLICT(key) DO UPDATE SET value = value + 1`,
+        args: [siteKeys(now).gamesMonth],
+      },
+      {
+        sql: `INSERT INTO counters (key, value) VALUES (?, 1)
+              ON CONFLICT(key) DO UPDATE SET value = value + 1`,
+        args: [siteKeys(now).gamesDay],
       },
       { sql: SINCE_SQL, args: [now] },
     ];

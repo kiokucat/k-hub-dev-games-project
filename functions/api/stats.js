@@ -1,3 +1,6 @@
+// GET /api/stats?monthly=1
+//   → { months: [{ month: "2026-11", hub, total, days: [{ d, hub, total }] }] }  古い順・最新24か月
+//   total = Hub + ゲームを開いた回数。ゲーム分は games:month / games:day を入れた日以降だけ（それ以前の月は Hub のみ）
 // GET /api/stats
 // {
 //   games:    { "テトリス": { last10: 過去10分間のアクセス数, total: 総アクセス数 }, ... }
@@ -14,6 +17,7 @@ const MINUTE = 60 * 1000;
 const WINDOW_MIN = 10; // 各ゲームの「過去◯分間のアクセス」
 const TREND_MIN = 60;  // 急上昇：直近◯分と、その前の◯分を比べる（アクセスが少ないうちは長めに）
 const TREND_LIMIT = 5;
+const MONTHS_KEEP = 24; // 月別で返す最大の月数
 
 const JST = 9 * 60 * MINUTE;
 
@@ -62,7 +66,56 @@ function siteSummary(site, sk, now) {
   };
 }
 
-export async function onRequestGet({ env }) {
+// 月別（と日別）のアクセス数。counters の site:month / site:day / games:month / games:day を集める
+async function monthly(env) {
+  try {
+    await ensureSchema(env);
+    const [rows] = await query(env, [
+      {
+        sql: `SELECT key, value FROM counters
+              WHERE key LIKE 'site:month:%' OR key LIKE 'site:day:%'
+                 OR key LIKE 'games:month:%' OR key LIKE 'games:day:%'`,
+      },
+    ]);
+
+    const months = {};
+    for (const [key, value] of rows) {
+      const [kind, unit, stamp] = key.split(':'); // 例: ['games', 'day', '2026-11-05']
+      if (!/^\d{4}-\d{2}(-\d{2})?$/.test(stamp || '')) continue;
+      const ym = stamp.slice(0, 7);
+      const m = months[ym] || (months[ym] = { month: ym, hub: 0, games: 0, days: {} });
+      const isHub = kind === 'site';
+      if (unit === 'month') {
+        if (isHub) m.hub = value; else m.games = value;
+      } else {
+        const d = Number(stamp.slice(8, 10));
+        const e = m.days[d] || (m.days[d] = { d, hub: 0, games: 0 });
+        if (isHub) e.hub = value; else e.games = value;
+      }
+    }
+
+    const list = Object.values(months)
+      .sort((a, b) => (a.month < b.month ? -1 : 1))
+      .slice(-MONTHS_KEEP)
+      .map((m) => ({
+        month: m.month,
+        hub: m.hub,
+        total: m.hub + m.games,
+        days: Object.values(m.days)
+          .sort((a, b) => a.d - b.d)
+          .map((e) => ({ d: e.d, hub: e.hub, total: e.hub + e.games })),
+      }));
+
+    return json({ months: list }, 200, { 'Cache-Control': 'no-store' });
+  } catch (e) {
+    console.error(e);
+    return json({ error: '月別の集計を取得できませんでした' }, 500);
+  }
+}
+
+export async function onRequestGet({ env, request }) {
+  if (new URL(request.url).searchParams.get('monthly')) return monthly(env);
+
   const now = Date.now();
   const sk = siteKeys(now);
   const since = now - WINDOW_MIN * MINUTE;
