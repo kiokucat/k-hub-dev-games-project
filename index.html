@@ -7,7 +7,7 @@
     <title>k-hub</title>
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,apps,arrow_back,auto_awesome,chat,close,mic,notifications,photo_camera,search,send,table_chart_view,timer_10_alt_1,trending_up,visibility,bar_chart,help,chevron_right,open_in_new,menu_book&display=block">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,apps,star,arrow_back,auto_awesome,chat,close,mic,notifications,photo_camera,search,send,table_chart_view,timer_10_alt_1,trending_up,visibility,bar_chart,help,chevron_right,open_in_new,menu_book&display=block">
     <style>
         body {
             margin: 0;
@@ -390,6 +390,8 @@
 
         /* 過去10分間にアクセスがあるものは緑で目立たせる */
         .suggest-counts .cnt.live { color: #188038; font-weight: 500; }
+        .suggest-counts .cnt.fav { color: #f5a623; font-weight: 500; }
+        .suggest-counts .cnt.fav .material-symbols-outlined { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
 
         /* 名前が潰れないよう、狭い画面では数字を詰める */
         @media (max-width: 480px) {
@@ -1815,19 +1817,27 @@
             return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
         }
 
-        // 検索カードの右側に出す「過去10分間 / 総アクセス数」
+        // 並び順の点数＝総アクセス数 + ★の数 × FAV_WEIGHT
+        const FAV_WEIGHT = 1;
+        function gameScore(name) {
+            const st = gameStats && gameStats[name];
+            return st ? (st.total || 0) + (st.favs || 0) * FAV_WEIGHT : 0;
+        }
+
+        // 検索カードの右側に出す「★みんなのお気に入り / 過去10分間 / 総アクセス数」
         function makeCounts(name) {
             if (!gameStats) return null;
-            const st = gameStats[name] || { last10: 0, total: 0 };
+            const st = gameStats[name] || { last10: 0, total: 0, favs: 0 };
             const wrap = document.createElement('span');
             wrap.className = 'suggest-counts';
             [
-                ['timer_10_alt_1', st.last10, '過去10分間のアクセス'],
-                ['table_chart_view', st.total, '総アクセス数']
+                ['star', st.favs || 0, 'みんなのお気に入り', 'fav'],
+                ['timer_10_alt_1', st.last10, '過去10分間のアクセス', 'live'],
+                ['table_chart_view', st.total, '総アクセス数', '']
             ].forEach(it => {
                 const c = document.createElement('span');
-                c.className = 'cnt' + (it[1] ? (it[0] === 'timer_10_alt_1' ? ' live' : '') : ' zero');
-                c.title = it[2] + '：' + it[1] + '回';
+                c.className = 'cnt' + (it[1] ? (it[3] ? ' ' + it[3] : '') : ' zero');
+                c.title = it[2] + '：' + it[1] + (it[0] === 'star' ? '人' : '回');
                 c.setAttribute('aria-label', c.title);
                 const ic = document.createElement('span');
                 ic.className = 'material-symbols-outlined';
@@ -1946,11 +1956,17 @@
 
         function searchGames(q) {
             const terms = q.toLowerCase().replace(/#/g, ' ').split(/\s+/).filter(Boolean);
-            if (!terms.length) return trendItems().map(t => t.g).concat(games); // 空なら 急上昇 + 全件（ゲーム一覧）
-            return games.filter(g => {
+            // アクセス数 + ★お気に入り数の多い順（同点は元の並びのまま）
+            const byScore = list => list.map((g, i) => ({ g, i, s: gameScore(g.name) }))
+                .sort((a, b) => b.s - a.s || a.i - b.i).map(x => x.g);
+            if (!terms.length) { // 空なら 急上昇 + 全件（人気順）
+                const tg = trendItems().map(t => t.g);
+                return tg.concat(byScore(games));
+            }
+            return byScore(games.filter(g => {
                 const hay = (g.name + ' ' + g.tags.join(' ') + ' ' + g.path).toLowerCase();
                 return terms.every(t => hay.includes(t));
-            });
+            }));
         }
 
         function renderSuggest() {
@@ -3284,6 +3300,7 @@
             api('/api/favorites', { game: name, on: on }).then(function (d) {
                 if (d.favorites) { favs = d.favorites; } else { favs = before; if (d.status === 401) user = null; }
                 render();
+                if (d.favorites && typeof loadStats === 'function') loadStats(); // みんなの★の数を更新
             }).catch(function () { favs = before; render(); });
         }
         function loadFavs() { return api('/api/favorites').then(function (d) { favs = d.favorites || []; render(); }); }

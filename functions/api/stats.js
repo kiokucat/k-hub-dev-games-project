@@ -3,7 +3,7 @@
 //   total = Hub + ゲームを開いた回数。ゲーム分は games:month / games:day を入れた日以降だけ（それ以前の月は Hub のみ）
 // GET /api/stats
 // {
-//   games:    { "テトリス": { last10: 過去10分間のアクセス数, total: 総アクセス数 }, ... }
+//   games:    { "テトリス": { last10: 過去10分間のアクセス数, total: 総アクセス数, favs: ★お気に入りにした人数 }, ... }
 //             ※一度も開かれていないゲームは含まれない（画面側で 0 として扱う）
 //   trending: [{ game, recent, prev }]  … 急上昇ゲーム（最大5件）
 //   trendMin: 急上昇の集計幅（分）
@@ -12,6 +12,7 @@
 //   平均は、月初／年初と「集計を始めた時刻」の遅いほうから数える
 // }
 import { query, ensureSchema, json } from './_turso.js';
+import { ensureAuthSchema } from './_auth.js';
 
 const MINUTE = 60 * 1000;
 const WINDOW_MIN = 10; // 各ゲームの「過去◯分間のアクセス」
@@ -124,8 +125,9 @@ export async function onRequestGet({ env, request }) {
 
   try {
     await ensureSchema(env);
+    await ensureAuthSchema(env); // favorites テーブルが無くても落ちないように
 
-    const [totalRows, recentRows, trendRows, siteRows] = await query(env, [
+    const [totalRows, recentRows, trendRows, siteRows, favRows] = await query(env, [
       { sql: `SELECT key, value FROM counters WHERE key LIKE 'game:%'` },
       {
         sql: `SELECT game, COUNT(*) FROM hits WHERE kind = 'game' AND ts >= ? GROUP BY game`,
@@ -146,6 +148,7 @@ export async function onRequestGet({ env, request }) {
         sql: `SELECT key, value FROM counters WHERE key IN ('meta:since', ?, ?, ?, ?)`,
         args: [sk.day, sk.month, sk.year, sk.gamesYear],
       },
+      { sql: `SELECT game, COUNT(*) FROM favorites GROUP BY game` }, // みんなの★の数
     ]);
 
     const site = {};
@@ -153,11 +156,15 @@ export async function onRequestGet({ env, request }) {
 
     const games = {};
     for (const [key, total] of totalRows) {
-      games[key.slice('game:'.length)] = { last10: 0, total };
+      games[key.slice('game:'.length)] = { last10: 0, total, favs: 0 };
     }
     for (const [game, n] of recentRows) {
-      if (!games[game]) games[game] = { last10: 0, total: n };
+      if (!games[game]) games[game] = { last10: 0, total: n, favs: 0 };
       games[game].last10 = n;
+    }
+    for (const [game, n] of favRows) {
+      if (!games[game]) games[game] = { last10: 0, total: 0, favs: 0 };
+      games[game].favs = n;
     }
 
     return json(
