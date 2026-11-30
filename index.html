@@ -1089,6 +1089,36 @@
         .sc-rain.r2 { opacity: .35; background-size: 46px 160px; animation: rain2 .8s linear infinite; }
         @keyframes rain { to { background-position: -30px 110px; } }
         @keyframes rain2 { to { background-position: -46px 160px; } }
+        .sc-snow { position: absolute; inset: 0; opacity: .9; background-size: 180px 200px; animation: snowFall 9s linear infinite;
+                   background-image: radial-gradient(2.5px 2.5px at 20px 30px, #fff 95%, transparent), radial-gradient(2px 2px at 90px 120px, #fff 95%, transparent),
+                                     radial-gradient(3px 3px at 150px 60px, #fff 95%, transparent), radial-gradient(1.8px 1.8px at 60px 170px, #fff 95%, transparent); }
+        .sc-snow.s2 { opacity: .55; background-size: 260px 300px; animation: snowFall2 15s linear infinite; }
+        @keyframes snowFall { to { background-position: -40px 200px; } }
+        @keyframes snowFall2 { to { background-position: -60px 300px; } }
+        .sc-flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: flash 7s infinite; }
+        @keyframes flash { 0%, 92%, 96%, 100% { opacity: 0; } 93% { opacity: .55; } 94.5% { opacity: .1; } 95% { opacity: .4; } }
+        .sc-rays { position: absolute; left: -20%; top: -30%; width: 140%; height: 130%; transform-origin: 20% 0; opacity: calc((1 - var(--night)) * .45);
+                   background: repeating-conic-gradient(from 160deg at 20% 0, rgba(255,246,200,.55) 0 4deg, transparent 4deg 11deg);
+                   -webkit-mask-image: linear-gradient(180deg, #000, transparent 80%); mask-image: linear-gradient(180deg, #000, transparent 80%); animation: raySway 14s ease-in-out infinite alternate; }
+        @keyframes raySway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+        /* 🎍 12月だけ出るカウントダウン（ロゴの上） / 🕰 右下のアナログ時計 */
+        .nyc { margin: auto 0 14px; padding: 8px 22px 10px; border-radius: 22px; text-align: center; color: var(--ink); user-select: none;
+               background: var(--foot-bg); border: 1px solid rgba(255,255,255,.5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 18px rgba(30,30,90,.16); }
+        .nyc[hidden] { display: none; }
+        .nyc:not([hidden]) + .logo { margin-top: 0; }
+        .nyc-t { font-size: 13px; letter-spacing: .08em; color: var(--ink-sub); }
+        .nyc-n { font-size: clamp(26px, 6vw, 38px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+        .nyc-n small { font-size: .5em; font-weight: 600; margin: 0 .35em 0 .1em; color: var(--ink-sub); }
+        .aclock { width: 112px; height: 112px; margin: 22px auto 0; border-radius: 50%; opacity: .62; pointer-events: none; user-select: none;
+                  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 6px 20px rgba(30,30,90,.16); }
+        .aclock svg { display: block; width: 100%; height: 100%; }
+        .ac-face { fill: rgba(255,255,255,.16); stroke: rgba(255,255,255,.75); stroke-width: 2; }
+        .ac-tick { stroke: var(--ink-sub); stroke-width: 1.3; stroke-linecap: round; }
+        .ac-tick.m { stroke-width: 2.4; stroke: var(--ink); }
+        .ac-h, .ac-m { stroke: var(--ink); stroke-linecap: round; }
+        .ac-h { stroke-width: 3.8; } .ac-m { stroke-width: 2.6; }
+        .ac-s { stroke: #ea4335; stroke-width: 1.3; stroke-linecap: round; }
+        @media (max-width: 640px) { .aclock { width: 92px; height: 92px; margin-top: 16px; } }
         @media (prefers-reduced-motion: reduce) { .scene-layer *, .scene-layer.wipe { animation: none !important; } }
 
         /* ============================================================
@@ -1345,6 +1375,98 @@
                     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask-composite: exclude;
         }
 
+        /* 🔎 検索候補：行全体ではなく、カーソル周辺だけが光る（光量 --lit はイン0.3秒 / アウト0.7秒） */
+        .suggest-item, .suggest-item:hover, .suggest-item.active {
+            --mx: 30%; --my: 50%; --lr: 170px;
+            background: radial-gradient(circle var(--lr) at var(--mx) var(--my), rgba(255,255,255,calc(.8 * var(--lit))) 0%, rgba(214,200,255,calc(.3 * var(--lit))) 45%, rgba(255,255,255,0) 78%); }
+        .suggest-item { transition: --lit .7s cubic-bezier(.65,0,.35,1); }
+        .suggest-item:hover, .suggest-item.active { --lit: 1; transition-duration: .3s; }
+        html[data-tone="dark"] .suggest-item, html[data-tone="dark"] .suggest-item:hover, html[data-tone="dark"] .suggest-item.active {
+            background: radial-gradient(circle var(--lr) at var(--mx) var(--my), rgba(255,255,255,calc(.3 * var(--lit))) 0%, rgba(190,170,255,calc(.12 * var(--lit))) 45%, rgba(255,255,255,0) 78%); }
+
+        /* 💡 ホバーの光は ease-in-out：イン0.3秒 / アウト0.7秒 */
+        .btn, .chat-hint, .hdr-left a, .ai-btn, .suggest-menu .suggest-bell, .bell-dialog, .help-dialog, .stats-dialog {
+            transition-timing-function: cubic-bezier(.65, 0, .35, 1); transition-duration: .7s; }
+        .btn:hover, .chat-hint:hover, .hdr-left a:hover, .ai-btn:hover, .suggest-menu .suggest-bell:hover, .bell-dialog:hover, .help-dialog:hover, .stats-dialog:hover { transition-duration: .3s; }
+        .btn:active { transition-duration: .15s; }
+        .search-box { transition: --lit .7s cubic-bezier(.65,0,.35,1), border-radius .2s; }
+        .search-box:hover, .search-box:focus-within { transition: --lit .3s cubic-bezier(.65,0,.35,1), border-radius .2s; }
+        .chat-dialog { transition: transform .2s ease, --lit .7s cubic-bezier(.65,0,.35,1); }
+        .chat-dialog:hover { transition: transform .2s ease, --lit .3s cubic-bezier(.65,0,.35,1); }
+        /* 下のタブ（チャット・統計・k-hubとは?・ヘルプページ）をしっかり光らせる */
+        .suggest-menu .suggest-bell::before, .suggest-menu .suggest-bell::after { --lit: inherit; }
+        .suggest-menu .suggest-bell { --lr: 120px;
+            box-shadow: 0 4px 12px rgba(38,28,120,.14), inset 1px 1px 0 rgba(255,255,255,.7),
+                        inset 0 0 calc(26px * var(--lit)) rgba(255,255,255,calc(.85 * var(--lit))), 0 0 calc(30px * var(--lit)) calc(3px * var(--lit)) rgba(255,255,255,calc(.85 * var(--lit))), var(--glow); }
+        .suggest-menu .suggest-bell:hover { box-shadow: 0 4px 12px rgba(38,28,120,.14), inset 1px 1px 0 rgba(255,255,255,.85),
+                        inset 0 0 calc(26px * var(--lit)) rgba(255,255,255,calc(.85 * var(--lit))), 0 0 calc(30px * var(--lit)) calc(3px * var(--lit)) rgba(255,255,255,calc(.85 * var(--lit))), var(--glow); }
+
+        /* 📑 左右のサイドタブ（左=自由テキスト / 右=スタッフロール） */
+        .side { --sw: min(300px, 80vw); position: fixed; z-index: 20; top: max(64px, calc(50vh - 210px)); height: min(420px, calc(100vh - 200px)); width: var(--sw);
+                transition: transform .5s cubic-bezier(.65,0,.35,1); }
+        .side-l { left: 0; transform: translateX(calc(-1 * var(--sw))); }
+        .side-r { right: 0; transform: translateX(var(--sw)); }
+        .side.open { transform: none; }
+        .side-tab { position: absolute; top: 50%; width: 34px; height: 124px; margin-top: -62px; padding: 0; border: 1px solid rgba(255,255,255,.6); cursor: pointer;
+                    color: var(--ink); font: inherit; font-size: 13px; letter-spacing: .12em; writing-mode: vertical-rl; background: var(--foot-bg);
+                    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 4px 16px rgba(30,30,90,.2); transition: background .4s cubic-bezier(.65,0,.35,1); }
+        .side-tab:hover { background: var(--hover); }
+        .side-tab:focus-visible { outline: 2px solid rgba(255,255,255,.9); outline-offset: 2px; }
+        .side-l .side-tab { left: 100%; border-left: 0; border-radius: 0 14px 14px 0; }
+        .side-r .side-tab { right: 100%; border-right: 0; border-radius: 14px 0 0 14px; }
+        .side-panel { height: 100%; box-sizing: border-box; padding: 18px 20px; display: flex; flex-direction: column; color: var(--ink); background: var(--foot-bg); border: 1px solid rgba(255,255,255,.55);
+                      backdrop-filter: blur(18px) saturate(170%); -webkit-backdrop-filter: blur(18px) saturate(170%); box-shadow: 0 14px 40px rgba(30,30,90,.28); }
+        .side-l .side-panel { border-radius: 0 22px 22px 0; border-left: 0; }
+        .side-r .side-panel { border-radius: 22px 0 0 22px; border-right: 0; }
+        .side:not(.open) .side-panel { visibility: hidden; transition: visibility 0s .5s; }
+        .side-panel h3 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+        .side-text { flex: 1; overflow: auto; font-size: 14px; line-height: 1.75; }
+        .side-text p { margin: 0 0 .8em; }
+        .roll { position: relative; flex: 1; overflow: hidden; text-align: center;
+                -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
+        .roll-in { animation: rollUp var(--dur, 30s) linear infinite; }
+        .roll:hover .roll-in { animation-play-state: paused; }
+        @keyframes rollUp { to { transform: translateY(-100%); } }
+        .rl-role { margin-top: 1.6em; font-size: 12px; letter-spacing: .1em; color: var(--ink-sub); }
+        .rl-name { margin-top: .25em; font-size: 17px; font-weight: 600; }
+        .rl-end { margin-top: 2.4em; font-size: 15px; font-weight: 600; }
+        @media (max-width: 640px) { .side-tab { width: 30px; height: 108px; margin-top: -54px; } }
+        @media (prefers-reduced-motion: reduce) { .side, .side-tab { transition: none; } .roll { overflow: auto; } .roll-in { animation: none; padding: 0 !important; } }
+
+        /* 🔐 ログイン・★お気に入り・設定 */
+        .login-btn { border: 0; cursor: pointer; font-family: inherit; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .fav-btn { flex: none; margin-left: 8px; padding: 2px 6px; border: 0; background: none; font-size: 19px; line-height: 1; color: var(--ink-sub); cursor: pointer;
+                   transition: transform .3s cubic-bezier(.65,0,.35,1), color .3s cubic-bezier(.65,0,.35,1); }
+        .fav-btn:hover { transform: scale(1.25); color: #f5a623; }
+        .fav-btn.on { color: #f5a623; }
+        .st-title { margin: 16px 0 6px; font-size: 13px; font-weight: 600; color: var(--ink-sub); }
+        .st-title:first-child { margin-top: 0; }
+        .st-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 14px; cursor: pointer; }
+        .st-note { margin: 0 0 8px; font-size: 13px; color: var(--ink-sub); line-height: 1.6; }
+        .st-btn { height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: #0b57d0; color: #fff; font: inherit; font-size: 14px; cursor: pointer; transition: filter .3s cubic-bezier(.65,0,.35,1); }
+        .st-btn:hover { filter: brightness(1.12); }
+        .st-btn.sub { background: var(--hover); color: var(--ink); border: 1px solid var(--line); }
+        .fav-row { display: flex; align-items: center; gap: 4px; }
+        .fav-go { flex: 1; min-width: 0; padding: 5px 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .fav-go:hover { text-decoration: underline; }
+        #authModal { position: fixed; inset: 0; z-index: 85; display: grid; place-items: center; background: rgba(10,12,30,.45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+                     opacity: 0; pointer-events: none; transition: opacity .35s cubic-bezier(.65,0,.35,1); }
+        #authModal.show { opacity: 1; pointer-events: auto; }
+        .auth-card { position: relative; box-sizing: border-box; width: min(340px, 88vw); padding: 24px 22px 18px; border-radius: 22px; color: var(--ink); background: var(--foot-bg); border: 1px solid rgba(255,255,255,.6);
+                     backdrop-filter: blur(18px) saturate(170%); -webkit-backdrop-filter: blur(18px) saturate(170%); box-shadow: 0 20px 60px rgba(20,14,80,.4);
+                     transform: translateY(12px) scale(.97); transition: transform .35s cubic-bezier(.65,0,.35,1); }
+        #authModal.show .auth-card { transform: none; }
+        .auth-card h2 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+        .auth-card .st-note { min-height: 1.6em; }
+        .auth-card input { display: block; width: 100%; box-sizing: border-box; height: 42px; margin: 0 0 10px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--hover); color: var(--ink); font: inherit; font-size: 15px; outline: none; }
+        .auth-card input:focus { box-shadow: 0 0 0 3px rgba(124,92,255,.3); }
+        .auth-err { min-height: 1.4em; margin: 0 0 6px; font-size: 13px; color: #d93025; }
+        .auth-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+        .auth-x { position: absolute; top: 10px; right: 12px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: var(--ink-sub); font-size: 20px; cursor: pointer; }
+        .auth-x:hover { background: var(--hover); }
+        html.k-calm .scene-layer, html.k-calm .scene-layer *, html.k-calm #glassBg i { animation: none !important; }
+        html.k-noclock .aclock { display: none; }
+
         /* backdrop-filter 非対応ブラウザ向け：透け感を減らして読みやすく */
         @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
             .search-box, .btn, .chat-hint, .hdr-left a, .ai-btn { background: rgba(255,255,255,.82); }
@@ -1365,15 +1487,41 @@
             <i class="gb gb-pill p1"></i>
         </div>
     </div>
+    <!-- 📑 左タブ：設定（アカウント・お気に入り・表示） -->
+    <aside class="side side-l" id="sideL">
+        <button type="button" class="side-tab" aria-expanded="false" aria-controls="sideLPanel">設定</button>
+        <div class="side-panel" id="sideLPanel">
+            <h3>設定</h3>
+            <div class="side-text">
+                <div class="st-title">アカウント</div>
+                <div id="acctBox"></div>
+                <div class="st-title">お気に入り</div>
+                <div id="favList"></div>
+                <div class="st-title">表示</div>
+                <label class="st-row"><input type="checkbox" id="optClock" checked> 時計を表示する</label>
+                <label class="st-row"><input type="checkbox" id="optMotion" checked> 背景を動かす</label>
+            </div>
+        </div>
+    </aside>
+    <!-- 📑 右タブ：スタッフロール（内容は下のほうの STAFF を書き換えるだけ） -->
+    <aside class="side side-r" id="sideR">
+        <button type="button" class="side-tab" aria-expanded="false" aria-controls="sideRPanel">スタッフロール</button>
+        <div class="side-panel" id="sideRPanel">
+            <h3 id="staffTitle"></h3>
+            <div class="roll" id="staffRoll"><div class="roll-in" id="staffRollIn"></div></div>
+        </div>
+    </aside>
     <div id="dayFlip" aria-hidden="true"><div class="df-card"><div class="df-msg">日付が変わりました</div><div class="df-md"></div><div class="df-roll"><div class="df-col"><span></span><span></span></div></div><div class="df-wd"></div></div></div>
 
     <header>
         <nav class="hdr-left" aria-label="k-hub">
             <a href="./help/index.html" class="hdr-link">k-hubについて</a>
         </nav>
+        <div class="hdr-right"><button type="button" class="login-btn" id="loginBtn">ログイン</button></div>
     </header>
 
     <main>
+        <div class="nyc" id="nyc" hidden aria-live="off"><div class="nyc-t" id="nycT"></div><div class="nyc-n" id="nycN"></div></div>
         <div class="logo" role="img" aria-label="k-hub">
             <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true">
                 <defs><linearGradient id="kg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b6cff"/><stop offset="1" stop-color="#3d8bff"/></linearGradient></defs>
@@ -1843,6 +1991,7 @@
                     if (i < nTrend) row.append(makeDelta(trends[i]));
                     const cnt = makeCounts(g.name);
                     if (cnt) row.append(cnt);
+                    if (window.kFav) row.append(window.kFav.button(g)); // ★お気に入り（ログイン時）
                     row.addEventListener('mousedown', e => e.preventDefault());
                     row.addEventListener('click', () => openGame(g));
                     box.appendChild(row);
@@ -2657,14 +2806,29 @@
         var W = 0, H = 0, stars = [], parts = [], kind = '', starAmt = 0, raf = 0, last = 0, T = 0;
 
         // 日ごとのテーマ（天気 × 景色 × 差し色）：同じ日は誰が開いても同じ
-        var WEATHERS = ['clear', 'clear', 'clear', 'cloudy', 'rain', 'fog', 'aurora', 'meteor', 'rainbow'];
-        var SCENES = ['mountain', 'city', 'sea', 'hills'];
-        var ACCENTS = ['#ff9aa2', '#ffd27d', '#9be7c4', '#9ec9ff', '#c3a6ff', '#ffb88a'];
-        function daily(d) {
-            var seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-            function rnd(i) { var x = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453; return x - Math.floor(x); }
-            return { weather: WEATHERS[(rnd(1) * WEATHERS.length) | 0], scene: SCENES[(rnd(2) * SCENES.length) | 0],
-                     accent: ACCENTS[(rnd(3) * ACCENTS.length) | 0], rnd: rnd };
+        // 🎲 裏背景は全160種類 = 天気10 × 景色8 × 配色2。Math.random は使わず、日付＋午前/午後から決まるシード乱数(mulberry32)で選ぶ
+        var WEATHERS = ['clear', 'cloudy', 'rain', 'fog', 'aurora', 'meteor', 'rainbow', 'snow', 'storm', 'rays'];
+        var SCENES = ['mountain', 'city', 'sea', 'hills', 'forest', 'desert', 'canyon', 'torii'];
+        var ACCENTS = ['#ff9aa2', '#ffd27d', '#ffb88a', '#9be7c4', '#9ec9ff', '#c3a6ff']; // 前半=暖色(配色0) 後半=寒色(配色1)
+        var NTYPES = 160;
+        function mulberry(a) { return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+        function period() { // 0=午前(0:00-11:59) 1=午後(12:00-23:59)。確認用: ?sky=13:00
+            var m = (q.get('sky') || '').match(/^(\d{1,2}):\d{2}$/);
+            return (m ? +m[1] : new Date().getHours()) < 12 ? 0 : 1;
+        }
+        function slotOf(d, p) { return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) * 2 + p; }
+        function typeOf(n) { // 160枠(=80日)ごとに全種類が1回ずつ出るよう、シード付きFisher-Yatesで並べ替えた順番から取る
+            var cyc = Math.floor(n / NTYPES), pos = n - cyc * NTYPES, arr = [], i, j, t, r = mulberry(cyc * 7919 + 20260101);
+            for (i = 0; i < NTYPES; i++) arr.push(i);
+            for (i = NTYPES - 1; i > 0; i--) { j = (r() * (i + 1)) | 0; t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+            return arr[pos];
+        }
+        function daily(d, p) {
+            if (p === undefined) p = period();
+            var n = slotOf(d, p), ty = typeOf(n), v = (ty / 80) | 0;
+            function rnd(i) { return mulberry(Math.imul(ty + 1, 0x9E3779B1) ^ Math.imul(i + 7, 0x85EBCA6B))(); } // 種類ごとに固定のレイアウト
+            return { type: ty, key: n, slot: p, variant: v, weather: WEATHERS[((ty / 8) | 0) % 10], scene: SCENES[ty % 8],
+                     accent: ACCENTS[v * 3 + ((rnd(3) * 3) | 0)], rnd: rnd };
         }
         function dayDate() {
             var p = q.get('date');
@@ -2693,7 +2857,7 @@
             if (s && /^\d{1,2}:\d{2}$/.test(s)) { var p = s.split(':'); h = clamp(+p[0] + p[1] / 60, 0, 23.99); }
             var th = daily(dd);
             return { h: h, season: Math.floor(((m + 9) % 12) / 3), weather: th.weather, accent: th.accent,
-                     cloudy: th.weather === 'cloudy' || th.weather === 'rain' || th.weather === 'fog' };
+                     cloudy: /^(cloudy|rain|fog|snow|storm)$/.test(th.weather) };
         }
         function newPart(init) {
             var r = Math.random();
@@ -2768,7 +2932,7 @@
                 var gt = lum(top) * 255, gb = lum(bot) * 255;
                 top = mix(top, [gt, gt, gt], 0.45); bot = mix(bot, [gb, gb, gb], 0.45);
             }
-            if (n.weather === 'rain') { top = mix(top, [20, 28, 50], 0.3); bot = mix(bot, [40, 50, 70], 0.25); }
+            if (n.weather === 'rain' || n.weather === 'storm') { top = mix(top, [20, 28, 50], 0.3); bot = mix(bot, [40, 50, 70], 0.25); }
             root.style.setProperty('--sky-top', css(top));
             root.style.setProperty('--sky-bot', css(bot));
             var lt = lum(top);
@@ -2781,7 +2945,7 @@
             root.style.setProperty('--sea', css(mix(mix(top, bot, 0.5), [20, 80, 140], 0.4)));
             root.style.setProperty('--cloud', css(mix([255, 255, 255], top, clamp(dark * 0.8 + (n.weather === 'rain' ? 0.45 : n.cloudy ? 0.2 : 0), 0, 0.92))));
             root.style.setProperty('--night', dark.toFixed(3));
-            starAmt = dark * (n.weather === 'rain' ? 0 : n.cloudy ? 0.35 : 1);
+            starAmt = dark * (n.weather === 'rain' || n.weather === 'storm' ? 0 : n.cloudy ? 0.35 : 1);
             var isDay = n.h >= 6 && n.h < 18;
             var p = isDay ? (n.h - 6) / 12 : (n.h >= 18 ? (n.h - 18) : (n.h + 6)) / 12;
             orb.className = isDay ? 'sun' : 'moon';
@@ -2790,7 +2954,7 @@
             orb.style.opacity = clamp(Math.sin(Math.PI * p) * 3, 0, 1) * (n.cloudy ? 0.4 : 0.92);
             var k = KINDS[n.season];
             if (k === 'firefly' && dark < 0.3) k = '';
-            if (n.weather === 'rain') k = '';
+            if (/^(rain|storm|snow)$/.test(n.weather)) k = '';
             if (k !== kind) { kind = k; seed(); }
             if (!raf) draw();
         }
@@ -3058,14 +3222,186 @@
     })();
     </script>
     <script>
-    // 🏞 日替わりの裏背景：天気（晴れ/くもり/雨/霧/オーロラ/流れ星/虹）× 景色（山/街/海/丘）。日付が変わると円形にワイプして切り替わる
+    // 🔐 ログイン / ★お気に入り / ⚙ 設定（/api/auth と /api/favorites を使う）
+    (function () {
+        function $(id) { return document.getElementById(id); }
+        function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+        function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+        var root = document.documentElement, user = null, favs = [];
+
+        // 表示の設定（この端末に保存）
+        [['optClock', 'k-noclock', 'kh:clock'], ['optMotion', 'k-calm', 'kh:motion']].forEach(function (o) {
+            var box = $(o[0]), on = ls(o[2]) !== '0';
+            box.checked = on; root.classList.toggle(o[1], !on);
+            box.addEventListener('change', function () { root.classList.toggle(o[1], !box.checked); ls(o[2], box.checked ? '1' : '0'); });
+        });
+
+        function api(path, body) {
+            var opt = { credentials: 'same-origin' };
+            if (body) { opt.method = 'POST'; opt.headers = { 'Content-Type': 'application/json' }; opt.body = JSON.stringify(body); }
+            return fetch(path, opt).then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (d) { d.status = r.status; return d; });
+            });
+        }
+        function openGameByName(n) { var g = games.filter(function (x) { return x.name === n; })[0]; if (g) openGame(g); }
+
+        // ---- 画面の更新 ----
+        function paint(b) {
+            var on = favs.indexOf(b.dataset.game) >= 0;
+            b.textContent = on ? '★' : '☆'; b.classList.toggle('on', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            b.title = b.setAttribute('aria-label', b.dataset.game + 'をお気に入り' + (on ? 'から外す' : 'に入れる')) || (on ? 'お気に入りから外す' : 'お気に入りに入れる');
+        }
+        function paintAll() { Array.prototype.forEach.call(document.querySelectorAll('.fav-btn'), paint); }
+        function render() {
+            $('loginBtn').textContent = user ? user.name : 'ログイン';
+            var a = $('acctBox'); a.textContent = '';
+            if (user) {
+                a.appendChild(el('p', 'st-note', user.name + ' でログイン中'));
+                var out = el('button', 'st-btn sub', 'ログアウト'); out.type = 'button'; out.addEventListener('click', logout); a.appendChild(out);
+            } else {
+                a.appendChild(el('p', 'st-note', 'ログインすると、ゲームの★お気に入りを保存できます。'));
+                var inb = el('button', 'st-btn', 'ログイン / 新規登録'); inb.type = 'button'; inb.addEventListener('click', function () { openAuth(); }); a.appendChild(inb);
+            }
+            var f = $('favList'); f.textContent = '';
+            if (!user) f.appendChild(el('p', 'st-note', 'ログインするとここに表示されます。'));
+            else if (!favs.length) f.appendChild(el('p', 'st-note', 'まだありません。検索候補の ☆ を押すと追加できます。'));
+            favs.forEach(function (n) {
+                var row = el('div', 'fav-row'), go = el('button', 'fav-go', n), x = el('button', 'fav-btn on', '★');
+                go.type = 'button'; go.addEventListener('click', function () { openGameByName(n); });
+                x.type = 'button'; x.title = 'お気に入りから外す'; x.addEventListener('click', function () { toggle(n); });
+                row.append(go, x); f.appendChild(row);
+            });
+            paintAll();
+        }
+
+        // ---- お気に入り ----
+        function toggle(name) {
+            if (!user) { openAuth('お気に入りにはログインが必要です'); return; }
+            var on = favs.indexOf(name) < 0, before = favs.slice();
+            favs = on ? [name].concat(favs) : favs.filter(function (x) { return x !== name; });
+            render();
+            api('/api/favorites', { game: name, on: on }).then(function (d) {
+                if (d.favorites) { favs = d.favorites; } else { favs = before; if (d.status === 401) user = null; }
+                render();
+            }).catch(function () { favs = before; render(); });
+        }
+        function loadFavs() { return api('/api/favorites').then(function (d) { favs = d.favorites || []; render(); }); }
+        window.kFav = {
+            button: function (g) {
+                var b = el('button', 'fav-btn'); b.type = 'button'; b.dataset.game = g.name; paint(b);
+                b.addEventListener('mousedown', function (e) { e.preventDefault(); e.stopPropagation(); });
+                b.addEventListener('click', function (e) { e.stopPropagation(); toggle(g.name); });
+                return b;
+            }
+        };
+
+        // ---- ログイン画面 ----
+        var modal = null, mode = 'login', fields = {};
+        function build() {
+            modal = el('div'); modal.id = 'authModal'; modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); modal.setAttribute('aria-hidden', 'true');
+            var card = el('div', 'auth-card');
+            fields.title = el('h2'); fields.note = el('p', 'st-note');
+            fields.name = el('input'); fields.name.placeholder = '名前（2〜20文字）'; fields.name.autocomplete = 'username'; fields.name.maxLength = 20;
+            fields.pass = el('input'); fields.pass.type = 'password'; fields.pass.placeholder = 'パスワード（8文字以上）'; fields.pass.maxLength = 100;
+            fields.err = el('p', 'auth-err'); fields.err.setAttribute('aria-live', 'polite');
+            fields.go = el('button', 'st-btn'); fields.go.type = 'button';
+            fields.sw = el('button', 'st-btn sub'); fields.sw.type = 'button';
+            var x = el('button', 'auth-x', '×'); x.type = 'button'; x.setAttribute('aria-label', '閉じる');
+            var row = el('div', 'auth-row'); row.append(fields.sw, fields.go);
+            card.append(x, fields.title, fields.note, fields.name, fields.pass, fields.err, row);
+            modal.appendChild(card); document.body.appendChild(modal);
+            x.addEventListener('click', closeAuth);
+            modal.addEventListener('mousedown', function (e) { if (e.target === modal) closeAuth(); });
+            fields.go.addEventListener('click', submit);
+            fields.sw.addEventListener('click', function () { setMode(mode === 'login' ? 'register' : 'login'); });
+            [fields.name, fields.pass].forEach(function (i) { i.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); }); });
+        }
+        function setMode(m) {
+            mode = m; fields.err.textContent = '';
+            fields.title.textContent = m === 'login' ? 'ログイン' : '新規登録';
+            fields.go.textContent = m === 'login' ? 'ログイン' : '登録する';
+            fields.sw.textContent = m === 'login' ? '新規登録へ' : 'ログインへ';
+            fields.pass.autocomplete = m === 'login' ? 'current-password' : 'new-password';
+        }
+        function openAuth(note) {
+            if (!modal) build();
+            setMode('login'); fields.note.textContent = note || ''; fields.pass.value = '';
+            modal.classList.add('show'); modal.setAttribute('aria-hidden', 'false');
+            setTimeout(function () { fields.name.focus(); }, 60);
+        }
+        function closeAuth() { if (modal) { modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true'); } }
+        function submit() {
+            if (fields.go.disabled) return;
+            fields.go.disabled = true; fields.err.textContent = '';
+            api('/api/auth', { action: mode, name: fields.name.value, password: fields.pass.value }).then(function (d) {
+                if (d.user) { user = d.user; fields.pass.value = ''; closeAuth(); render(); loadFavs(); }
+                else fields.err.textContent = d.error || '通信できませんでした。しばらくしてからもう一度試してください';
+            }).catch(function () { fields.err.textContent = '通信できませんでした'; }).then(function () { fields.go.disabled = false; });
+        }
+        function logout() { api('/api/auth', { action: 'logout' }).then(function () { user = null; favs = []; render(); }); }
+
+        $('loginBtn').addEventListener('click', function () { if (user) $('sideL').querySelector('.side-tab').click(); else openAuth(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAuth(); });
+        render();
+        api('/api/auth').then(function (d) { user = d.user || null; render(); if (user) loadFavs(); }).catch(function () {});
+    })();
+    </script>
+    <script>
+    // 📑 サイドタブ（左=設定 / 右=スタッフロール）
+    (function () {
+        // ★★ スタッフロールの中身はここだけ書き換えればOK ★★
+        var STAFF_TITLE = 'k-hub スタッフロール';
+        var STAFF = [
+            { role: '企画・開発', names: ['kiokucat'] },
+            { role: 'デザイン', names: ['kiokucat'] },
+            { role: 'ゲーム制作', names: ['みんなのゲーム作者さん'] },
+            { role: 'Special Thanks', names: ['遊んでくれたみなさん'] }
+        ];
+        var STAFF_END = 'Thank you for playing!';
+        // ★★ ここまで ★★
+
+        function $(id) { return document.getElementById(id); }
+        function div(cls, text) { var e = document.createElement('div'); e.className = cls; e.textContent = text; return e; }
+        $('staffTitle').textContent = STAFF_TITLE;
+        var roll = $('staffRoll'), inn = $('staffRollIn');
+        STAFF.forEach(function (g) {
+            inn.appendChild(div('rl-role', g.role));
+            g.names.forEach(function (n) { inn.appendChild(div('rl-name', n)); });
+        });
+        inn.appendChild(div('rl-end', STAFF_END));
+        function fit() { // ロールの高さに合わせて、下から出て上へ流れる（約38px/秒）
+            var h = roll.clientHeight || 260;
+            inn.style.paddingTop = h + 'px'; inn.style.paddingBottom = h + 'px';
+            inn.style.setProperty('--dur', (inn.scrollHeight / 38).toFixed(1) + 's');
+        }
+        fit(); window.addEventListener('resize', fit);
+
+        var sides = [$('sideL'), $('sideR')];
+        function setOpen(box, on) {
+            box.classList.toggle('open', on);
+            box.querySelector('.side-tab').setAttribute('aria-expanded', on ? 'true' : 'false');
+            if (on && box.id === 'sideR') fit();
+        }
+        sides.forEach(function (box) {
+            box.querySelector('.side-tab').addEventListener('click', function () {
+                var on = !box.classList.contains('open');
+                sides.forEach(function (b) { setOpen(b, false); }); // 開くのは片側だけ
+                if (on) setOpen(box, true);
+            });
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') sides.forEach(function (b) { setOpen(b, false); }); });
+    })();
+    </script>
+    <script>
+    // 🏞 裏背景（全160種類）：天気10 × 景色8 × 配色2。午前・午後の1日2回、アルゴリズム乱数で決まり、円形にワイプして切り替わる
     (function () {
         var sky = document.getElementById('sky'), cv = document.getElementById('skyFx');
         if (!sky || !cv || !window.kDaily) return;
         var q = new URLSearchParams(location.search);
-        var WL = { clear: '晴れ', cloudy: 'くもり', rain: '雨', fog: '霧', aurora: 'オーロラ', meteor: '流れ星', rainbow: '虹' };
-        var SL = { mountain: '山', city: '街', sea: '海', hills: '丘' };
-        var CLOUDS = { clear: 3, cloudy: 8, rain: 9, fog: 4, aurora: 2, meteor: 2, rainbow: 4 };
+        var WL = { clear: '晴れ', cloudy: 'くもり', rain: '雨', fog: '霧', aurora: 'オーロラ', meteor: '流れ星', rainbow: '虹', snow: '雪', storm: '雷雨', rays: '光のすじ' };
+        var SL = { mountain: '山', city: '街', sea: '海', hills: '丘', forest: '森', desert: '砂漠', canyon: '渓谷', torii: '鳥居' };
+        var CLOUDS = { clear: 3, cloudy: 8, rain: 9, fog: 4, aurora: 2, meteor: 2, rainbow: 4, snow: 7, storm: 10, rays: 3 };
         var wrap = document.createElement('div'); wrap.id = 'scene';
         sky.insertBefore(wrap, cv);
         function mk(tag, cls, style) { var e = document.createElement(tag); if (cls) e.className = cls; if (style) e.style.cssText = style; return e; }
@@ -3089,6 +3425,7 @@
                 L.appendChild(me);
             }
             if (w === 'rainbow') L.appendChild(mk('div', 'sc-rainbow'));
+            if (w === 'rays') L.appendChild(mk('div', 'sc-rays'));
 
             for (var c = 0; c < CLOUDS[w]; c++) {
                 var cw = rr(140, 320);
@@ -3133,19 +3470,53 @@
                 s += '<path d="M' + f(bx) + ' ' + (hz - 2) + ' l22 0 l-6 8 l-12 0Z" style="fill:var(--near)"/><path d="M' + f(bx + 11) + ' ' + (hz - 2) + ' l0 -22 l14 22Z" style="fill:var(--mid)"/>';
                 return s;
             }
+            function pines(base, h, fill, n) {
+                var o = '<rect x="0" y="' + base + '" width="1000" height="' + (300 - base) + '" style="fill:var(--' + fill + ')"/>';
+                for (var i = 0; i < n; i++) {
+                    var x = r() * 1000, hh = rr(h * 0.6, h), w2 = hh * 0.34, y = base + 3;
+                    o += '<path d="M' + f(x - w2) + ' ' + f(y) + ' L' + f(x) + ' ' + f(y - hh) + ' L' + f(x + w2) + ' ' + f(y) + 'Z M' + f(x - w2 * 0.8) + ' ' + f(y - hh * 0.35) + ' L' + f(x) + ' ' + f(y - hh * 1.1) + ' L' + f(x + w2 * 0.8) + ' ' + f(y - hh * 0.35) + 'Z" style="fill:var(--' + fill + ')"/>';
+                }
+                return o;
+            }
+            function mesa(base, lo, hi, fill) {
+                var o = '', x = -20;
+                while (x < 1010) {
+                    var w2 = rr(50, 130), h = rr(lo, hi);
+                    o += '<path d="M' + f(x) + ' 300 V' + f(base - h) + ' h' + f(w2 * 0.12) + ' v-8 h' + f(w2 * 0.76) + ' v8 h' + f(w2 * 0.12) + ' V300Z" style="fill:var(--' + fill + ')"/>';
+                    x += w2 + rr(-10, 25);
+                }
+                return o;
+            }
+            function extra(sc) {
+                if (sc === 'forest') return hill(165, 50, 20, 'far', 0) + pines(225, 60, 'mid', 22) + pines(272, 80, 'near', 16);
+                if (sc === 'canyon') return mesa(180, 60, 110, 'far') + mesa(235, 60, 120, 'mid') + mesa(285, 40, 80, 'near');
+                if (sc === 'desert') {
+                    var o = hill(205, 45, 20, 'far', 0) + hill(250, 38, 14, 'mid', 0) + hill(285, 22, 10, 'near', 0);
+                    for (var i = 0; i < 3; i++) {
+                        var cx = rr(80, 920), ch = rr(26, 42), top = 294 - ch;
+                        o += '<g style="fill:var(--near)"><rect x="' + f(cx) + '" y="' + f(top) + '" width="6" height="' + f(ch) + '" rx="3"/><rect x="' + f(cx - 9) + '" y="' + f(top + 8) + '" width="4" height="13" rx="2"/><rect x="' + f(cx - 9) + '" y="' + f(top + 18) + '" width="12" height="4" rx="2"/><rect x="' + f(cx + 11) + '" y="' + f(top + 4) + '" width="4" height="13" rx="2"/><rect x="' + f(cx + 5) + '" y="' + f(top + 14) + '" width="10" height="4" rx="2"/></g>';
+                    }
+                    return o;
+                }
+                var tx = rr(300, 700); // torii
+                return hill(215, 45, 20, 'far', 0) + hill(262, 30, 12, 'near', 1) + '<g style="fill:var(--near)"><rect x="' + f(tx - 48) + '" y="206" width="96" height="8" rx="2"/><rect x="' + f(tx - 42) + '" y="214" width="84" height="4"/><rect x="' + f(tx - 34) + '" y="227" width="68" height="4"/><rect x="' + f(tx - 30) + '" y="214" width="7" height="58"/><rect x="' + f(tx + 23) + '" y="214" width="7" height="58"/></g>';
+            }
             var svg = '';
             if (th.scene === 'mountain') svg = ridge(150, 95, 55, 'far') + ridge(195, 85, 45, 'mid') + ridge(245, 55, 30, 'near');
             else if (th.scene === 'hills') svg = hill(190, 60, 25, 'far', 0) + hill(235, 50, 20, 'mid', 0) + hill(275, 35, 15, 'near', 1);
             else if (th.scene === 'city') {
                 var a = skyline(215, 50, 125, 'far', false), b = skyline(268, 40, 100, 'mid', true);
                 svg = a.b + b.b + '<g style="fill:#ffd98a;opacity:var(--night)">' + b.w + '</g><rect x="0" y="268" width="1000" height="32" style="fill:var(--near)"/>';
-            } else svg = sea();
+            } else if (th.scene === 'sea') svg = sea();
+            else svg = extra(th.scene);
             var holder = mk('div', 'sc-svg');
             holder.innerHTML = '<svg viewBox="0 0 1000 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + svg + '</svg>';
             L.appendChild(holder);
 
             if (w === 'fog') L.appendChild(mk('div', 'sc-fog'));
-            if (w === 'rain') { L.appendChild(mk('div', 'sc-rain')); L.appendChild(mk('div', 'sc-rain r2')); }
+            if (w === 'rain' || w === 'storm') { L.appendChild(mk('div', 'sc-rain')); L.appendChild(mk('div', 'sc-rain r2')); }
+            if (w === 'storm') L.appendChild(mk('div', 'sc-flash'));
+            if (w === 'snow') { L.appendChild(mk('div', 'sc-snow')); L.appendChild(mk('div', 'sc-snow s2')); }
             return L;
         }
 
@@ -3155,11 +3526,13 @@
             var d = window.kDayDate();
             first = window.kDaily(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
         }
+        var curKey = first.key;
         wrap.appendChild(build(first));
 
         window.kScene = {
             change: function () {
-                var L = build(current());
+                var t = current(); if (t.key === curKey) return; curKey = t.key; // 同じ枠なら何もしない
+                var L = build(t);
                 L.classList.add('wipe');
                 wrap.appendChild(L);
                 setTimeout(function () {
@@ -3169,13 +3542,56 @@
             },
             label: function () { var t = current(); return WL[t.weather] + 'の' + SL[t.scene]; }
         };
+        // 午前⇄午後（と日付変更）で枠が変わったら、空の色も更新して背景を切り替える
+        function slotTick() { if (current().key !== curKey) { if (window.kSkyRefresh) window.kSkyRefresh(); window.kScene.change(); } }
+        setInterval(slotTick, 5000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) slotTick(); });
         if (q.get('dayflip') === '1') setTimeout(function () { if (window.kSkyRefresh) window.kSkyRefresh(); window.kScene.change(); }, 1200);
+    })();
+    </script>
+    <script>
+    // 🎍 12月のカウントダウン（元日まで） / 🕰 右下のアナログ時計。確認用: ?date=2026-12-30 &month=12 &cd=1（強制表示）
+    (function () {
+        var q = new URLSearchParams(location.search), box = document.getElementById('nyc'), tt = document.getElementById('nycT'), nn = document.getElementById('nycN');
+        function now() { // ?date= があれば、その日の「今の時刻」として扱う
+            var d = new Date(), p = q.get('date');
+            if (p && /^\d{4}-\d{2}-\d{2}$/.test(p)) d.setFullYear(+p.slice(0, 4), +p.slice(5, 7) - 1, +p.slice(8, 10));
+            return d;
+        }
+        function pad(n) { return (n < 10 ? '0' : '') + n; }
+        function cd() {
+            if (!box) return;
+            var d = now(), on = d.getMonth() === 11 || +q.get('month') === 12 || q.get('cd') === '1';
+            box.hidden = !on;
+            if (!on) return;
+            var y = d.getFullYear() + (d.getMonth() === 11 || q.get('cd') !== '1' ? 1 : 0), ms = Math.max(0, new Date(y, 0, 1) - d), sec = Math.floor(ms / 1000);
+            tt.textContent = y + '年まであと';
+            nn.innerHTML = Math.floor(sec / 86400) + '<small>日</small>' + pad(Math.floor(sec % 86400 / 3600)) + ':' + pad(Math.floor(sec % 3600 / 60)) + ':' + pad(sec % 60);
+        }
+        cd(); setInterval(cd, 1000);
+
+        var c = document.createElement('div');
+        c.className = 'aclock'; c.setAttribute('aria-hidden', 'true'); // k-hub と Google 検索ボタンの下に置く半透明の時計
+        var h = '<svg viewBox="0 0 100 100"><circle class="ac-face" cx="50" cy="50" r="47"/>';
+        for (var i = 0; i < 12; i++) { var a = i * Math.PI / 6, big = i % 3 === 0, r1 = big ? 35 : 39;
+            h += '<line class="ac-tick' + (big ? ' m' : '') + '" x1="' + (50 + 43 * Math.sin(a)).toFixed(1) + '" y1="' + (50 - 43 * Math.cos(a)).toFixed(1) + '" x2="' + (50 + r1 * Math.sin(a)).toFixed(1) + '" y2="' + (50 - r1 * Math.cos(a)).toFixed(1) + '"/>'; }
+        c.innerHTML = h + '<line class="ac-h" x1="50" y1="54" x2="50" y2="28"/><line class="ac-m" x1="50" y1="56" x2="50" y2="14"/><line class="ac-s" x1="50" y1="58" x2="50" y2="10"/><circle cx="50" cy="50" r="3" fill="#ea4335"/></svg>';
+        var bc = document.querySelector('.button-container');
+        if (bc && bc.parentNode) bc.parentNode.insertBefore(c, bc.nextSibling); else document.body.appendChild(c);
+        var hh = c.querySelector('.ac-h'), mm = c.querySelector('.ac-m'), ss = c.querySelector('.ac-s');
+        function tick() {
+            var d = new Date(), s = d.getSeconds() + d.getMilliseconds() / 1000, m = d.getMinutes() + s / 60, hr = d.getHours() % 12 + m / 60;
+            hh.setAttribute('transform', 'rotate(' + (hr * 30).toFixed(2) + ' 50 50)');
+            mm.setAttribute('transform', 'rotate(' + (m * 6).toFixed(2) + ' 50 50)');
+            ss.setAttribute('transform', 'rotate(' + (s * 6).toFixed(2) + ' 50 50)');
+        }
+        tick(); setInterval(tick, 200);
     })();
     </script>
     <script>
     // 💡 ガラスの光源＝マウスカーソル：ホバー中の要素に --mx / --my / --px をなめらかに渡す（CSS 側で拡散光・フチ反射・照り返しに使う）
     (function () {
-        var SEL = '.btn, .search-box, .chat-hint, .hdr-left a, .ai-btn, .suggest-menu .suggest-bell, .bell-dialog, .help-dialog, .stats-dialog, .chat-dialog';
+        var SEL = '.btn, .search-box, .chat-hint, .hdr-left a, .ai-btn, .suggest-menu .suggest-bell, .suggest-item, .bell-dialog, .help-dialog, .stats-dialog, .chat-dialog';
         var st = new WeakMap(), active = new Set(), raf = 0;
         function tick() {
             raf = 0;
