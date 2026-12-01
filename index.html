@@ -24,15 +24,18 @@
     <meta property="og:description" content="Google風UIのゲームハブ。ブラウザですぐ遊べるゲームを50種類+収録。">
     <meta property="og:image" content="icon-512.png">
     <meta name="twitter:card" content="summary">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,apps,star,arrow_back,auto_awesome,chat,close,mic,notifications,photo_camera,search,send,table_chart_view,timer_10_alt_1,trending_up,visibility,bar_chart,help,chevron_right,open_in_new,menu_book&display=block" onerror="window.__iconFail&&window.__iconFail()">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add,apps,star,arrow_back,auto_awesome,chat,close,mic,notifications,photo_camera,search,send,table_chart_view,timer_10_alt_1,trending_up,visibility,bar_chart,help,chevron_right,open_in_new,menu_book&display=block" onerror="window.__iconErr&&window.__iconErr(this)">
 
     <script>
-    /* Material Symbols 読み込み待ち: 読み込み完了まで「add」等の文字を隠し、15秒で読めなければ絵文字にフォールバック */
+    /* Material Symbols（Googleアイコン）を基本的に強制:
+       読み込み中は文字(add等)を隠して待ち、失敗したら再試行。18秒たっても読めなければ絵文字に切り替える。
+       切り替えたあとでも、あとからフォントが読めたらGoogleアイコンに戻す。 */
     (function () {
         var root = document.documentElement;
         var FONT = "24px 'Material Symbols Outlined'";
-        var TIMEOUT = 15000;
-        var done = false;
+        var TIMEOUT = 18000;
+        var state = 'loading'; // loading → ok / fallback（fallback から ok に戻ることもある）
+        var observer = null;
         var FALLBACK = {
             add: '＋', apps: '▦', star: '☆', arrow_back: '←', auto_awesome: '✨', chat: '💬',
             close: '✕', mic: '🎤', notifications: '🔔', photo_camera: '📷', search: '🔍',
@@ -42,30 +45,44 @@
         };
         root.classList.add('icons-loading');
 
+        function isIcon(el) { return el && el.nodeType === 1 && el.classList.contains('material-symbols-outlined'); }
         function convert(el) {
-            if (!el || el.nodeType !== 1 || !el.classList.contains('material-symbols-outlined')) return;
+            if (!isIcon(el)) return;
             var t = el.textContent.trim();
             if (FALLBACK[t]) { el.setAttribute('data-icon', t); el.textContent = FALLBACK[t]; }
         }
         function convertAll(node) {
-            if (node.nodeType !== 1) return;
+            if (!node || node.nodeType !== 1) return;
             convert(node);
             var list = node.querySelectorAll ? node.querySelectorAll('.material-symbols-outlined') : [];
             for (var i = 0; i < list.length; i++) convert(list[i]);
         }
+        // Googleアイコンに戻す（絵文字にした分を元の名前に戻す）
+        function restore() {
+            if (observer) { observer.disconnect(); observer = null; }
+            var list = document.querySelectorAll('.material-symbols-outlined[data-icon]');
+            for (var i = 0; i < list.length; i++) {
+                list[i].textContent = list[i].getAttribute('data-icon');
+                list[i].removeAttribute('data-icon');
+            }
+        }
         function ok() {
-            if (done) return;
-            done = true;
+            if (state === 'ok') return;
+            var wasFallback = state === 'fallback';
+            state = 'ok';
             root.classList.remove('icons-loading');
+            root.classList.remove('icons-fallback');
+            if (wasFallback) restore();
         }
         function fail() {
-            if (done) return;
-            done = true;
+            if (state !== 'loading') return;
+            state = 'fallback';
             root.classList.remove('icons-loading');
             root.classList.add('icons-fallback');
             var start = function () {
+                if (state !== 'fallback') return;
                 convertAll(document.body);
-                new MutationObserver(function (muts) {
+                observer = new MutationObserver(function (muts) {
                     muts.forEach(function (m) {
                         if (m.type === 'childList') {
                             m.addedNodes.forEach(convertAll);
@@ -74,19 +91,35 @@
                             convert(m.target.parentNode);
                         }
                     });
-                }).observe(document.body, { childList: true, subtree: true, characterData: true });
+                });
+                observer.observe(document.body, { childList: true, subtree: true, characterData: true });
             };
             if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
         }
-        window.__iconFail = fail;
+
+        // CSS の読み込みに失敗したら、URL を変えて読み直す（フォールバックにせず粘る）
+        var retries = 0;
+        window.__iconErr = function (link) {
+            if (state === 'ok' || retries >= 20) return;
+            retries++;
+            setTimeout(function () {
+                if (state === 'ok') return;
+                var n = document.createElement('link');
+                n.rel = 'stylesheet';
+                n.href = link.href.replace(/&_r=\d+$/, '') + '&_r=' + Date.now();
+                n.onerror = function () { window.__iconErr(n); };
+                document.head.appendChild(n);
+                if (link.parentNode) link.parentNode.removeChild(link);
+            }, Math.min(500 * retries, 3000));
+        };
 
         setTimeout(fail, TIMEOUT);
         function check() {
-            if (done) return;
+            if (state === 'ok') return;
             if (!document.fonts || !document.fonts.load) { ok(); return; }
             document.fonts.load(FONT, 'add').then(function (faces) {
-                if (faces && faces.length) ok(); else setTimeout(check, 250);
-            }, function () { setTimeout(check, 500); });
+                if (faces && faces.length) ok(); else setTimeout(check, state === 'loading' ? 250 : 2000);
+            }, function () { setTimeout(check, state === 'loading' ? 500 : 2000); });
         }
         check();
     })();
@@ -130,7 +163,7 @@
             overflow: hidden;
             vertical-align: bottom;
         }
-        /* 15秒で読めなかった場合の絵文字フォールバック */
+        /* 18秒で読めなかった場合の絵文字フォールバック */
         html.icons-fallback .material-symbols-outlined {
             font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
             font-feature-settings: normal;
@@ -2375,12 +2408,8 @@
             else { loadStats(); startPolling(); }
         });
 
-        // サイト自体へのアクセスを記録（同じタブ／セッション中のリロードは数えない）
+        // サイト自体へのアクセスを記録（リロードのたびに数える）
         function recordSiteHit() {
-            try {
-                if (sessionStorage.getItem('siteHit')) return Promise.resolve();
-                sessionStorage.setItem('siteHit', '1');
-            } catch (e) {}
             return fetch('/api/hit', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
