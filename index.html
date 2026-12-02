@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
+    <script>try{if(localStorage.getItem("kh:glass")==="1")document.documentElement.classList.add("k-glass");}catch(e){}</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="kiokucatが開発している、k-hub(kioku-hub)です、Google風UIのゲームハブです、ゲームを50種類+遊べます、更新も不定期であります" />
     <title>k-hub</title>
@@ -1617,6 +1618,75 @@
         @keyframes spRise { from { opacity: 0; transform: translateY(18px) scale(.94); } }
         @media (prefers-reduced-motion: reduce) { .sp-icon, .sp-stage.on .sp-logo { animation: none; } }
 
+
+        /* ============================================================
+           不透明UI（標準）：html.k-glass が付いていないときは、すりガラス(backdrop-filter)を全部切って
+           ベタ塗りの色にする。内蔵GPUでも軽い。設定の「半透明のガラスUI」をONにすると k-glass が付いて上のガラスが復活。
+           ============================================================ */
+        html:not(.k-glass) { --op-bg: #ffffff; --op-bg2: #eef0f8; --op-line: #d6d9e6; --gl-sh: 0 2px 8px rgba(30,30,90,.18); --gl-in: inset 0 0 0 transparent; }
+        html:not(.k-glass)[data-tone="dark"] { --op-bg: #1b2042; --op-bg2: #2a3060; --op-line: rgba(255,255,255,.22); }
+        html:not(.k-glass) *, html:not(.k-glass) *::before, html:not(.k-glass) *::after {
+            -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+        /* 光源・照り返し・光沢の擬似要素は不要 */
+        html:not(.k-glass) .btn::before, html:not(.k-glass) .btn::after,
+        html:not(.k-glass) .search-box::before, html:not(.k-glass) .search-box::after,
+        html:not(.k-glass) .chat-hint::before, html:not(.k-glass) .chat-hint::after,
+        html:not(.k-glass) .hdr-left a::before, html:not(.k-glass) .hdr-left a::after,
+        html:not(.k-glass) .ai-btn::before, html:not(.k-glass) .ai-btn::after,
+        html:not(.k-glass) .suggest-menu .suggest-bell::before, html:not(.k-glass) .suggest-menu .suggest-bell::after,
+        html:not(.k-glass) .bell-dialog::before, html:not(.k-glass) .bell-dialog::after,
+        html:not(.k-glass) .help-dialog::before, html:not(.k-glass) .help-dialog::after,
+        html:not(.k-glass) .stats-dialog::before, html:not(.k-glass) .stats-dialog::after,
+        html:not(.k-glass) .chat-dialog::before, html:not(.k-glass) .chat-dialog::after { display: none !important; }
+        html:not(.k-glass) .btn, html:not(.k-glass) .search-box, html:not(.k-glass) .chat-hint, html:not(.k-glass) .hdr-left a,
+        html:not(.k-glass) .ai-btn, html:not(.k-glass) .suggest-menu .suggest-bell { --glow: 0 0 0 0 transparent; }
+
+        /* 丸いボタン・検索窓・チャット通知など */
+        html:not(.k-glass) .search-box, html:not(.k-glass) .btn, html:not(.k-glass) .chat-hint, html:not(.k-glass) .hdr-left a {
+            background: var(--op-bg) !important; border: 1px solid var(--op-line) !important; color: var(--ink);
+            box-shadow: 0 2px 8px rgba(30,30,90,.16) !important; }
+        html:not(.k-glass) .search-box:hover, html:not(.k-glass) .btn:hover, html:not(.k-glass) .chat-hint:hover, html:not(.k-glass) .hdr-left a:hover {
+            background: var(--op-bg2) !important; box-shadow: 0 4px 12px rgba(30,30,90,.22) !important; }
+        html:not(.k-glass) .search-box:focus-within, html:not(.k-glass) .search-box.open {
+            background: var(--op-bg) !important; box-shadow: 0 0 0 3px rgba(124,92,255,.35), 0 6px 18px rgba(30,30,90,.25) !important; }
+        html:not(.k-glass) .ai-btn, html:not(.k-glass) .site-count {
+            background: var(--op-bg2) !important; border: 1px solid var(--op-line) !important; box-shadow: none !important; color: var(--ink); }
+        html:not(.k-glass) .ai-btn:hover { background: var(--op-line) !important; }
+        html:not(.k-glass) .sa-btn:hover { background: var(--op-bg2); box-shadow: none; }
+
+        /* 検索候補 */
+        html:not(.k-glass) .suggest { background: var(--op-bg) !important; box-shadow: 0 8px 20px rgba(30,30,90,.25) !important; }
+        html:not(.k-glass) .suggest-menu { background: var(--op-bg2) !important; }
+        html:not(.k-glass) .suggest-menu .suggest-bell {
+            background: var(--op-bg) !important; border: 1px solid var(--op-line) !important; box-shadow: none !important; }
+        html:not(.k-glass) .suggest-menu .suggest-bell:hover { background: var(--op-line) !important; box-shadow: none !important; }
+        html:not(.k-glass) .suggest-item, html:not(.k-glass) .suggest-item:hover, html:not(.k-glass) .suggest-item.active { background: none !important; transition: none; }
+        html:not(.k-glass) .suggest-item:hover, html:not(.k-glass) .suggest-item.active { background: var(--op-bg2) !important; }
+
+        /* フッター・12月カウントダウン・サイドタブ・ログイン窓 */
+        html:not(.k-glass) footer, html:not(.k-glass) .nyc, html:not(.k-glass) .side-panel, html:not(.k-glass) .side-tab, html:not(.k-glass) .auth-card {
+            background: var(--op-bg) !important; }
+        html:not(.k-glass) footer { border-top: 1px solid var(--op-line); box-shadow: none; }
+        html:not(.k-glass) .nyc { border-color: var(--op-line); box-shadow: 0 2px 8px rgba(30,30,90,.16); }
+        html:not(.k-glass) .side-tab, html:not(.k-glass) .side-panel { border-color: var(--op-line); box-shadow: 0 4px 12px rgba(30,30,90,.2); }
+        html:not(.k-glass) .side-tab:hover { background: var(--op-bg2) !important; }
+        html:not(.k-glass) .auth-card { border-color: var(--op-line); box-shadow: 0 8px 28px rgba(20,14,80,.35); }
+
+        /* モーダル（お知らせ / ヘルプ / 統計 / チャット / 日付演出）：白ベタ */
+        html:not(.k-glass) .bell-dialog, html:not(.k-glass) .help-dialog, html:not(.k-glass) .stats-dialog, html:not(.k-glass) .chat-dialog, html:not(.k-glass) .df-card {
+            background: #fff !important; border: 1px solid #dadce0 !important; box-shadow: 0 8px 28px rgba(20,14,80,.35) !important; }
+        html:not(.k-glass) .bell-head, html:not(.k-glass) .chat-form { background: none; }
+        html:not(.k-glass) .bell-row:hover, html:not(.k-glass) .help-page-row:hover { background: #eef0f8; }
+        html:not(.k-glass) .bell-row[aria-current="true"] { background: #e4e7f5; box-shadow: none; }
+        html:not(.k-glass) .bell-icon-btn:hover { background: #eef0f8; }
+        html:not(.k-glass) .chat-form input { background: #f4f5fb; box-shadow: none; }
+        html:not(.k-glass) .ms-btn { background: #fff; box-shadow: none; }
+        html:not(.k-glass) #pwaInstall { background: #fff !important; box-shadow: 0 4px 14px rgba(80,70,200,.25) !important; }
+
+        /* 裏のカラフルな図形は残すが、動かさない（アニメーションのGPU負荷を減らす） */
+        html:not(.k-glass) #glassBg i { animation: none !important; will-change: auto; }
+
         /* backdrop-filter 非対応ブラウザ向け：透け感を減らして読みやすく */
         @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
             .search-box, .btn, .chat-hint, .hdr-left a, .ai-btn { background: rgba(255,255,255,.82); }
@@ -1673,6 +1743,8 @@
                 <div class="st-title">表示</div>
                 <label class="st-row"><input type="checkbox" id="optClock" checked> 時計を表示する</label>
                 <label class="st-row"><input type="checkbox" id="optMotion" checked> 背景を動かす</label>
+                <label class="st-row"><input type="checkbox" id="optGlass"> 半透明のガラスUIにする</label>
+                <p class="st-note">OFF（標準）は不透明で軽い表示です。ONにすると見た目はきれいですが、内蔵グラフィックだと重くなることがあります。</p>
             </div>
         </div>
     </aside>
@@ -3419,6 +3491,12 @@
             box.checked = on; root.classList.toggle(o[1], !on);
             box.addEventListener('change', function () { root.classList.toggle(o[1], !box.checked); ls(o[2], box.checked ? '1' : '0'); });
         });
+        // ガラスUI（標準はOFF＝不透明UI。保存が無い人＝引き継ぎ済みの人も不透明になる）
+        (function () {
+            var box = $('optGlass'), on = ls('kh:glass') === '1';
+            box.checked = on; root.classList.toggle('k-glass', on);
+            box.addEventListener('change', function () { root.classList.toggle('k-glass', box.checked); ls('kh:glass', box.checked ? '1' : '0'); });
+        })();
 
         function api(path, body) {
             var opt = { credentials: 'same-origin' };
@@ -3791,7 +3869,7 @@
             if (active.size) raf = requestAnimationFrame(tick);
         }
         document.addEventListener('pointermove', function (e) {
-            if (e.pointerType === 'touch') return;
+            if (e.pointerType === 'touch' || !document.documentElement.classList.contains('k-glass')) return;
             for (var n = e.target; n && n.nodeType === 1; n = n.parentElement) {
                 if (!n.matches(SEL)) continue;
                 var r = n.getBoundingClientRect(), s = st.get(n), x = e.clientX - r.left, y = e.clientY - r.top;
