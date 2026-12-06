@@ -1,30 +1,50 @@
 /* ===== タッチ操作 / アイコン ===== */
 let tmOn=false;const tmEl=document.getElementById('tm'),tgEl=document.getElementById('tg'),tcEl=document.getElementById('tc'),TK=KS[0];
-/* 仮想ジョイスティック(左半分のどこを触っても出る) + 右ボタン */
+/* 仮想ジョイスティック / 十字キー(切替式) + 右ボタン */
 const TS={l:0,r:0,u:0,d:0,ju:0,s:0,a:0,dx:0,dy:0};
 const TKC={l:TK.l,r:TK.r,u:TK.u,d:TK.d,s:TK.s,a:TK.a};
+let tcPad='js';try{if(localStorage.getItem('smashTcPad')==='dp')tcPad='dp';}catch(e){}
+const vib=n=>{try{navigator.vibrate&&navigator.vibrate(n||8);}catch(e){}};
 function kd(c){if(!keys[c])pressed[c]=true;keys[c]=true;}
 function ku(c){keys[c]=false;}
 function tsSync(){const w={l:TS.l,r:TS.r,u:TS.u||TS.ju,d:TS.d,s:TS.s,a:TS.a};for(const k in w){const c=TKC[k];if(w[k]&&!keys[c])kd(c);else if(!w[k]&&keys[c])ku(c);}}
-const jsEl=document.getElementById('js'),jbEl=document.getElementById('jb'),jkEl=document.getElementById('jk');
-let jPid=null,jOx=0,jOy=0;const JR=58;
+const jsEl=document.getElementById('js'),jbEl=document.getElementById('jb'),jkEl=document.getElementById('jk'),dpEl=document.getElementById('dp'),pbEl=document.getElementById('pb');
+let jPid=null,jOx=0,jOy=0,jRx=0,jRy=0;const JR=58;
+function setDir(l,r,u,d,dx,dy){TS.l=l;TS.r=r;TS.u=u;TS.d=d;TS.dx=dx;TS.dy=dy;tsSync();}
+function applyPad(){tcEl.classList.toggle('dpad',tcPad==='dp');if(pbEl)pbEl.querySelector('.ms').dataset.fb=tcPad==='dp'?'十':'◎';setIcons(msOK);}
+function tcPadToggle(){tcPad=tcPad==='dp'?'js':'dp';try{localStorage.setItem('smashTcPad',tcPad);}catch(e){}tcRelease();applyPad();}
+/* --- ジョイスティック: 触った所に出現/デッドゾーン/ヒステリシス/はみ出したら追従 --- */
 function jsPlace(x,y){jbEl.style.left=x+'px';jbEl.style.top=y+'px';}
-function jsHome(){const r=jsEl.getBoundingClientRect();jOx=r.left+Math.min(90,r.width*.45);jOy=r.bottom-Math.min(90,r.height*.35);jsPlace(jOx-r.left,jOy-r.top);jkEl.style.transform='translate(-50%,-50%)';jbEl.classList.remove('act');}
-function jsMove(e){let dx=e.clientX-jOx,dy=e.clientY-jOy;const L=Math.hypot(dx,dy);if(L>JR){dx*=JR/L;dy*=JR/L;}
+function jsHome(){const r=jsEl.getBoundingClientRect();jRx=r.left;jRy=r.top;jOx=r.left+Math.min(90,r.width*.45);jOy=r.bottom-Math.min(90,r.height*.35);jsPlace(jOx-r.left,jOy-r.top);jkEl.style.transform='translate(-50%,-50%)';jbEl.classList.remove('act');}
+function jsMove(e){let dx=e.clientX-jOx,dy=e.clientY-jOy;const L=Math.hypot(dx,dy);
+ if(L>JR){const ex=L-JR,ux=dx/L,uy=dy/L;jOx+=ux*ex;jOy+=uy*ex;jsPlace(jOx-jRx,jOy-jRy);dx=ux*JR;dy=uy*JR;}
  jkEl.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';
- const nx=dx/JR,ny=dy/JR;TS.dx=nx;TS.dy=ny;TS.l=nx<-.3?1:0;TS.r=nx>.3?1:0;TS.u=ny<-.55?1:0;TS.d=ny>.55?1:0;tsSync();}
-function jsEnd(){jPid=null;TS.l=TS.r=TS.u=TS.d=0;TS.dx=TS.dy=0;tsSync();jsHome();}
-jsEl.addEventListener('pointerdown',e=>{if(jPid!==null)return;e.preventDefault();audioInit();touchMode=true;jPid=e.pointerId;try{jsEl.setPointerCapture(e.pointerId);}catch(_){}
- const r=jsEl.getBoundingClientRect();jOx=e.clientX;jOy=e.clientY;jsPlace(jOx-r.left,jOy-r.top);jbEl.classList.add('act');jsMove(e);});
+ const nx=dx/JR,ny=dy/JR,u0=TS.u;
+ const l=TS.l?nx<-.2:nx<-.32,r=TS.r?nx>.2:nx>.32,u=TS.u?ny<-.4:ny<-.58,d=TS.d?ny>.4:ny>.58;
+ setDir(l?1:0,r?1:0,u?1:0,d?1:0,nx,ny);if(u&&!u0)vib(6);}
+function jsEnd(){jPid=null;setDir(0,0,0,0,0,0);jsHome();}
+jsEl.addEventListener('pointerdown',e=>{if(jPid!==null||tcPad!=='js')return;e.preventDefault();audioInit();touchMode=true;jPid=e.pointerId;try{jsEl.setPointerCapture(e.pointerId);}catch(_){}
+ const r=jsEl.getBoundingClientRect();jRx=r.left;jRy=r.top;jOx=e.clientX;jOy=e.clientY;jsPlace(jOx-jRx,jOy-jRy);jbEl.classList.add('act');jsMove(e);});
 jsEl.addEventListener('pointermove',e=>{if(e.pointerId===jPid){e.preventDefault();jsMove(e);}});
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>jsEl.addEventListener(n,e=>{if(e.pointerId===jPid)jsEnd();}));
 jsEl.addEventListener('contextmenu',e=>e.preventDefault());
+/* --- 十字キー: 指をずらして8方向/斜め入力 --- */
+let dPid=null;
+function dpMove(e){const r=dpEl.getBoundingClientRect(),nx=(e.clientX-(r.left+r.width/2))/(r.width/2),ny=(e.clientY-(r.top+r.height/2))/(r.height/2);
+ const l=nx<-.24,rr=nx>.24,u=ny<-.24,d=ny>.24,u0=TS.u;
+ setDir(l?1:0,rr?1:0,u?1:0,d?1:0,l?-1:rr?1:0,u?-1:d?1:0);
+ for(const a of dpEl.children)a.classList.toggle('on',!!TS[a.dataset.d]);if(u&&!u0)vib(6);}
+function dpEnd(){dPid=null;setDir(0,0,0,0,0,0);for(const a of dpEl.children)a.classList.remove('on');}
+dpEl.addEventListener('pointerdown',e=>{if(dPid!==null||tcPad!=='dp')return;e.preventDefault();audioInit();touchMode=true;dPid=e.pointerId;try{dpEl.setPointerCapture(e.pointerId);}catch(_){}dpMove(e);});
+dpEl.addEventListener('pointermove',e=>{if(e.pointerId===dPid){e.preventDefault();dpMove(e);}});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>dpEl.addEventListener(n,e=>{if(e.pointerId===dPid)dpEnd();}));
+dpEl.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('resize',()=>{if(jPid===null)jsHome();});
-function tcRelease(){TS.l=TS.r=TS.u=TS.d=TS.ju=TS.s=TS.a=0;TS.dx=TS.dy=0;jPid=null;tsSync();jsHome();document.querySelectorAll('.tb.dn').forEach(b=>b.classList.remove('dn'));}
+function tcRelease(){TS.ju=TS.s=TS.a=0;jPid=null;dPid=null;setDir(0,0,0,0,0,0);jsHome();for(const a of dpEl.children)a.classList.remove('on');document.querySelectorAll('.tb.dn').forEach(b=>b.classList.remove('dn'));}
 /* Bはスティックの向きで 通常/↑/→/↓ に切替 */
 function bDir(){const ax=Math.abs(TS.dx),ay=Math.abs(TS.dy);if(TS.u&&ay>=ax*.7)return'u';if(TS.d&&ay>=ax*.7)return'd';if(TS.l||TS.r)return'b';return'n';}
 function bindTb(b,k){
- const dn=e=>{e.preventDefault();audioInit();touchMode=true;try{b.setPointerCapture(e.pointerId);}catch(_){}b.classList.add('dn');
+ const dn=e=>{e.preventDefault();audioInit();touchMode=true;try{b.setPointerCapture(e.pointerId);}catch(_){}b.classList.add('dn');vib(k==='a'||k==='b'?10:6);
   if(k==='u'){TS.ju=1;tsSync();}else if(k==='s'){TS.s=1;tsSync();}else if(k==='a'){TS.a=1;tsSync();}
   else if(k==='b'){const d=bDir();tcmd.b=d==='b'?'s':d;}
   else tcmd[k]=true;};
@@ -39,9 +59,10 @@ const TBL=[['gr','blk','deployed_code','■','設置'],['gr','q','auto_awesome',
 for(const [g,k,ic,fb,lb] of TBL){const b=document.createElement('button');b.className='tb'+(k==='a'||k==='b'?' big':'');b.dataset.k=k;
  b.innerHTML='<span class="ms" data-ic="'+ic+'" data-fb="'+fb+'"></span>'+(lb?'<i>'+lb+'</i>':'');document.getElementById(g).appendChild(b);bindTb(b,k);}
 document.getElementById('tg').addEventListener('click',()=>{tcToggle();});
+pbEl.addEventListener('click',()=>{tcPadToggle();});
 document.getElementById('xb').addEventListener('click',()=>{if(state==='play'&&!paused&&!helpOpen){paused=true;tcRelease();}});
 function setIcons(on){msOK=on;document.querySelectorAll('.ms').forEach(e=>{e.textContent=on?e.dataset.ic:e.dataset.fb;e.classList.toggle('fb',!on);});}
-setIcons(false);
+setIcons(false);applyPad();
 if(document.fonts&&document.fonts.load){document.fonts.load('24px "Material Symbols Outlined"','arrow_back chevron_left shield').then(f=>{if(f&&f.length)setIcons(true);}).catch(()=>{});}
 try{if(matchMedia('(pointer:coarse)').matches)touchMode=true;}catch(e){}
 cv.addEventListener('pointerdown',e=>{audioInit();if(e.pointerType!=='mouse')touchMode=true;});
@@ -222,7 +243,7 @@ function drawPause(){
   btn(WW/2-150,350,300,42,'チュートリアルをやめる','close','x',()=>{endTutorial('title');},{fs:16,col:'rgba(90,40,20,.85)'});}
  else{btn(WW/2-150,302,300,42,CP.on?'大会ボードへ(この試合は無効)':(prac?'キャラ選択へ':'ステージ選択へ'),'grid_view','▦',()=>{if(CP.on){CP.cur=null;CP.redo=false;CP.ph=CP.champ>=0?'end':'board';leaveMatch('comp');}else leaveMatch(prac?'setup':'select');},{fs:CP.on?14:16});
   btn(WW/2-150,350,300,42,'タイトルへ','home','H',()=>{leaveMatch('title');},{fs:16});}
- btn(WW/2-150,398,300,30,'モバイルボタン: '+(tcHide?'非表示':'表示'),'touch_app','T',tcToggle,{fs:13});
+ btn(WW/2-150,392,300,28,'モバイルボタン: '+(tcHide?'非表示':'表示'),'touch_app','T',tcToggle,{fs:13});btn(WW/2-150,424,300,28,'移動: '+(tcPad==='dp'?'十字キー':'ジョイスティック')+'(切替)','gamepad','P',tcPadToggle,{fs:13});
  ctx.font='11px system-ui';T2('Esc でつづける',WW/2,446,'#fff',3);
 }
 /* ---- ヘルプ ---- */

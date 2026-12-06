@@ -15,6 +15,12 @@ body{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-sele
 canvas{display:block;position:fixed;inset:0;touch-action:none}
 #tc{position:fixed;inset:0;z-index:5;pointer-events:none;display:none;--bs:clamp(46px,min(9vw,13vh),76px);--hb:100px}
 #tc.on{display:block}
+#dp{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:calc(var(--hb) - 4px);width:min(176px,34vh);aspect-ratio:1;display:none;grid-template:repeat(3,1fr)/repeat(3,1fr);pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;gap:3px}
+#tc.dpad #dp{display:grid}#tc.dpad #js{display:none}
+#dp i{background:linear-gradient(160deg,rgba(44,56,118,.72),rgba(12,16,40,.72));border:2px solid rgba(255,255,255,.75);box-shadow:0 3px 10px rgba(0,0,0,.4);pointer-events:none}
+#dp i[data-d=u]{grid-area:1/2;border-radius:14px 14px 4px 4px}#dp i[data-d=l]{grid-area:2/1;border-radius:14px 4px 4px 14px}#dp i[data-d=r]{grid-area:2/3;border-radius:4px 14px 14px 4px}#dp i[data-d=d]{grid-area:3/2;border-radius:4px 4px 14px 14px}
+#dp b{grid-area:2/2;background:rgba(20,28,64,.8);border-radius:6px;pointer-events:none}
+#dp i.on{background:linear-gradient(160deg,#ffe27a,#ffb81f)}
 #js{position:absolute;left:0;bottom:0;width:46%;height:72%;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
 #jb{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.08),rgba(255,255,255,.18));border:2px solid rgba(255,255,255,.55);box-shadow:0 3px 12px rgba(0,0,0,.4);opacity:.6;pointer-events:none}
 #jb.act{opacity:1}
@@ -33,15 +39,16 @@ canvas{display:block;position:fixed;inset:0;touch-action:none}
 .ms.fb{font-family:system-ui,sans-serif;font-weight:bold;font-size:calc(var(--bs)*.34)}
 #tm{position:fixed;inset:0;z-index:5;pointer-events:none;display:none}
 #tm.on{display:block}
-#xb,#tg{position:absolute;top:calc(8px + env(safe-area-inset-top));width:42px;height:42px;border-radius:12px}
+#xb,#tg,#pb{position:absolute;top:calc(8px + env(safe-area-inset-top));width:42px;height:42px;border-radius:12px}
 #tg{right:max(8px,env(safe-area-inset-right))}
 #xb{right:calc(max(8px,env(safe-area-inset-right)) + 50px)}
-#xb .ms,#tg .ms{font-size:24px}
+#pb{right:calc(max(8px,env(safe-area-inset-right)) + 100px)}
+#xb .ms,#tg .ms,#pb .ms{font-size:24px}
 </style>
 </head>
 <body>
 <canvas id="c" width="960" height="540"></canvas>
-<div id="tc"><div id="js"><div id="jb"><div id="jk"></div></div></div><div class="grp" id="gr"></div></div><div id="tm"><button class="tb" id="xb" aria-label="メニュー"><span class="ms" data-ic="close" data-fb="x"></span></button><button class="tb" id="tg" aria-label="モバイルボタン表示切替"><span class="ms" data-ic="touch_app" data-fb="T"></span></button></div>
+<div id="tc"><div id="dp"><i data-d="u"></i><i data-d="l"></i><b></b><i data-d="r"></i><i data-d="d"></i></div><div id="js"><div id="jb"><div id="jk"></div></div></div><div class="grp" id="gr"></div></div><div id="tm"><button class="tb" id="xb" aria-label="メニュー"><span class="ms" data-ic="close" data-fb="x"></span></button><button class="tb" id="pb" aria-label="移動方式切替"><span class="ms" data-ic="gamepad" data-fb="◎"></span></button><button class="tb" id="tg" aria-label="モバイルボタン表示切替"><span class="ms" data-ic="touch_app" data-fb="T"></span></button></div>
 <script src="js/01-core.js"></script>
 <script src="js/02-stages.js"></script>
 <script src="js/03-models.js"></script>
