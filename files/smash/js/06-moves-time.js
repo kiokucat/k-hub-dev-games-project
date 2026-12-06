@@ -427,7 +427,7 @@ function upd(p,dt){
  if(p.out)return;
  if(p.ko>0){p.ko-=dt;if(p.ko<=0){if(p.rvd){p.rvd=0;p.mn='味方の残機で復活!';p.mnt=1.4;}const RW=88,RY=plats[0].y-340;p.rp={x:p.spawn-RW/2,y:RY,w:RW,h:12,t:0,solid:false,own:p};p.rs=1;p.nat=0;p.x=p.spawn;p.y=RY-p.h;p.vx=p.vy=0;p.ground=true;p.on=p.rp;p.dmg=0;p.inv=1;fxRing(p.x,RY,60,'#bff4ff',.5,5,.4);fxBurst(p.x,RY,'#bff4ff',14,40,200,.5,4,200);p.jumps=1;p.sh=1;p.sp='';p.roll=0;p.upu=false;p.scd=0;p.xcd=0;p.ucd=0;p.urt=0;p.blk=RULE.blk;p.frz=0;p.sj=0;p.cling=0;p.ledge=null;p.grip=PH.grip;p.px=p.x;p.py=p.y;}return;}
  const k=p.keys;let L,R,D,U,J,A,S,Q,Z,blk=false,Lp,Rp,Dp,Bm=null,sf=false;const tc=(p.i===0&&!p.cpu)?tcmd:null;
- if(p.cpu){const c=ai(p);L=c.L;R=c.R;D=c.D;U=c.U;J=c.J;A=c.A;S=c.S;Q=c.Q;Z=c.Z;blk=!!c.blk;Bm=c.B||null;Lp=c.L===2;Rp=c.R===2;Dp=false;}
+ if(p.cpu){const c=ai(p);L=c.L;R=c.R;D=c.D;U=c.U;J=c.J;A=c.A;S=c.S;Q=c.Q;Z=c.Z;blk=!!c.blk;Bm=c.B||null;sf=!!c.sm;Lp=c.L===2;Rp=c.R===2;Dp=false;}
  else{L=keys[k.l];R=keys[k.r];D=keys[k.d];U=keys[k.u];J=pressed[k.u];A=pressed[k.a];S=keys[k.s];Lp=pressed[k.l];Rp=pressed[k.r];Dp=pressed[k.d];Z=pressed[k.z];
   if(pressed[k.q])Q=true;if(k.blk&&pressed[k.blk])blk=true;
    if(k.sm&&pressed[k.sm]){A=true;sf=true;}p.rk=!!(k.ro&&pressed[k.ro]);

@@ -1,22 +1,42 @@
 /* ===== タッチ操作 / アイコン ===== */
 let tmOn=false;const tmEl=document.getElementById('tm'),tgEl=document.getElementById('tg'),tcEl=document.getElementById('tc'),TK=KS[0];
-const HOLD={s:TK.s,u:TK.u,l:TK.l,r:TK.r,d:TK.d,a:TK.a};
+/* 仮想ジョイスティック(左半分のどこを触っても出る) + 右ボタン */
+const TS={l:0,r:0,u:0,d:0,ju:0,s:0,a:0,dx:0,dy:0};
+const TKC={l:TK.l,r:TK.r,u:TK.u,d:TK.d,s:TK.s,a:TK.a};
 function kd(c){if(!keys[c])pressed[c]=true;keys[c]=true;}
 function ku(c){keys[c]=false;}
-function tcRelease(){for(const c of Object.values(HOLD))ku(c);document.querySelectorAll('.tb.dn').forEach(b=>b.classList.remove('dn'));}
+function tsSync(){const w={l:TS.l,r:TS.r,u:TS.u||TS.ju,d:TS.d,s:TS.s,a:TS.a};for(const k in w){const c=TKC[k];if(w[k]&&!keys[c])kd(c);else if(!w[k]&&keys[c])ku(c);}}
+const jsEl=document.getElementById('js'),jbEl=document.getElementById('jb'),jkEl=document.getElementById('jk');
+let jPid=null,jOx=0,jOy=0;const JR=58;
+function jsPlace(x,y){jbEl.style.left=x+'px';jbEl.style.top=y+'px';}
+function jsHome(){const r=jsEl.getBoundingClientRect();jOx=r.left+Math.min(90,r.width*.45);jOy=r.bottom-Math.min(90,r.height*.35);jsPlace(jOx-r.left,jOy-r.top);jkEl.style.transform='translate(-50%,-50%)';jbEl.classList.remove('act');}
+function jsMove(e){let dx=e.clientX-jOx,dy=e.clientY-jOy;const L=Math.hypot(dx,dy);if(L>JR){dx*=JR/L;dy*=JR/L;}
+ jkEl.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';
+ const nx=dx/JR,ny=dy/JR;TS.dx=nx;TS.dy=ny;TS.l=nx<-.3?1:0;TS.r=nx>.3?1:0;TS.u=ny<-.55?1:0;TS.d=ny>.55?1:0;tsSync();}
+function jsEnd(){jPid=null;TS.l=TS.r=TS.u=TS.d=0;TS.dx=TS.dy=0;tsSync();jsHome();}
+jsEl.addEventListener('pointerdown',e=>{if(jPid!==null)return;e.preventDefault();audioInit();touchMode=true;jPid=e.pointerId;try{jsEl.setPointerCapture(e.pointerId);}catch(_){}
+ const r=jsEl.getBoundingClientRect();jOx=e.clientX;jOy=e.clientY;jsPlace(jOx-r.left,jOy-r.top);jbEl.classList.add('act');jsMove(e);});
+jsEl.addEventListener('pointermove',e=>{if(e.pointerId===jPid){e.preventDefault();jsMove(e);}});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>jsEl.addEventListener(n,e=>{if(e.pointerId===jPid)jsEnd();}));
+jsEl.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('resize',()=>{if(jPid===null)jsHome();});
+function tcRelease(){TS.l=TS.r=TS.u=TS.d=TS.ju=TS.s=TS.a=0;TS.dx=TS.dy=0;jPid=null;tsSync();jsHome();document.querySelectorAll('.tb.dn').forEach(b=>b.classList.remove('dn'));}
+/* Bはスティックの向きで 通常/↑/→/↓ に切替 */
+function bDir(){const ax=Math.abs(TS.dx),ay=Math.abs(TS.dy);if(TS.u&&ay>=ax*.7)return'u';if(TS.d&&ay>=ax*.7)return'd';if(TS.l||TS.r)return'b';return'n';}
 function bindTb(b,k){
  const dn=e=>{e.preventDefault();audioInit();touchMode=true;try{b.setPointerCapture(e.pointerId);}catch(_){}b.classList.add('dn');
-  if(HOLD[k])kd(HOLD[k]);else if(k==='sm'||k==='ro'||k==='q'||k==='blk'||k==='fin')tcmd[k]=true;else tcmd.b={b:'n',bu:'u',bs:'s',bd:'d'}[k];};
- const up=()=>{b.classList.remove('dn');if(HOLD[k])ku(HOLD[k]);};
+  if(k==='u'){TS.ju=1;tsSync();}else if(k==='s'){TS.s=1;tsSync();}else if(k==='a'){TS.a=1;tsSync();}
+  else if(k==='b'){const d=bDir();tcmd.b=d==='b'?'s':d;}
+  else tcmd[k]=true;};
+ const up=()=>{b.classList.remove('dn');if(k==='u'){TS.ju=0;tsSync();}else if(k==='s'){TS.s=0;tsSync();}else if(k==='a'){TS.a=0;tsSync();}};
  b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
  b.addEventListener('contextmenu',e=>e.preventDefault());
 }
-const TBL=[['gr','q','auto_awesome','固','固有技'],['gr','blk','deployed_code','■','設置'],['gr','fin','star','★','切り札'],
- ['gl','s','shield','G','防御'],['gl','u','arrow_upward','↑','ジャンプ'],['gl','ro','autorenew','R','回避'],
- ['gl','l','arrow_back','◀',''],['gl','d','arrow_downward','▼','下'],['gl','r','arrow_forward','▶',''],
- ['gr','a','sports_martial_arts','A','攻撃'],['gr','sm','bolt','強','強攻撃'],['gr','b','local_fire_department','B','波動弾'],
- ['gr','bu','keyboard_double_arrow_up','↑B','昇龍'],['gr','bs','double_arrow','→B','突進'],['gr','bd','keyboard_double_arrow_down','↓B','地震/降下']];
-for(const [g,k,ic,fb,lb] of TBL){const b=document.createElement('button');b.className='tb';b.dataset.k=k;
+/* 右: 3x3 (下段右がA/中段右がB) */
+const TBL=[['gr','blk','deployed_code','■','設置'],['gr','q','auto_awesome','固','固有技'],['gr','fin','star','★','切り札'],
+ ['gr','s','shield','G','防御'],['gr','sm','bolt','強','強攻撃'],['gr','b','local_fire_department','B','必殺'],
+ ['gr','ro','autorenew','R','回避'],['gr','u','arrow_upward','↑','ジャンプ'],['gr','a','sports_martial_arts','A','攻撃']];
+for(const [g,k,ic,fb,lb] of TBL){const b=document.createElement('button');b.className='tb'+(k==='a'||k==='b'?' big':'');b.dataset.k=k;
  b.innerHTML='<span class="ms" data-ic="'+ic+'" data-fb="'+fb+'"></span>'+(lb?'<i>'+lb+'</i>':'');document.getElementById(g).appendChild(b);bindTb(b,k);}
 document.getElementById('tg').addEventListener('click',()=>{tcToggle();});
 document.getElementById('xb').addEventListener('click',()=>{if(state==='play'&&!paused&&!helpOpen){paused=true;tcRelease();}});
@@ -41,7 +61,7 @@ function keyHint(){return [0,1,2,3].map(i=>{const k=KS[i];return 'P'+(i+1)+':'+[
 /* ---- キー設定 ---- */
 const KRES=new Set(['Escape','F1','F2','F3','F4','Enter','Digit1','Digit2','Digit3','Digit4','Tab','F5','F11','F12','ContextMenu']);
 function saveKeys(){try{localStorage.setItem('smashKeys',JSON.stringify(KS));}catch(e){}}
-function syncHold(){const k=KS[0];Object.assign(HOLD,{s:k.s,u:k.u,l:k.l,r:k.r,d:k.d,a:k.a});}
+function syncHold(){const k=KS[0];tcRelease();Object.assign(TKC,{s:k.s,u:k.u,l:k.l,r:k.r,d:k.d,a:k.a});}
 function openKeyCfg(){keyCfg={p:0,wait:null,msg:''};tcRelease();}
 function closeKeyCfg(){keyCfg=null;syncHold();saveKeys();for(const k in pressed)delete pressed[k];}
 function resetKeys(){KS.forEach((o,i)=>Object.assign(o,KDEF[i]));syncHold();saveKeys();}
