@@ -1,0 +1,44 @@
+スマッシュコア用 効果音 (sound_pack_500 から抽出)
+index.html と同じ場所に、この sounds フォルダごと置いてください。
+
+hit1.wav       <- 02_combat/021_damage_hit_1.wav
+hit2.wav       <- 02_combat/021_damage_hit_2.wav
+hit3.wav       <- 02_combat/022_damage_heavy_1.wav
+kill.wav       <- 02_combat/036_enemy_defeat_1.wav
+jump1.wav      <- 04_game_system/061_jump_1.wav
+jump2.wav      <- 04_game_system/061_jump_3.wav
+land1.wav      <- 04_game_system/062_land_1.wav
+swing1.wav     <- 05_scifi_ambient/097_whoosh_1.wav
+swing2.wav     <- 05_scifi_ambient/097_whoosh_2.wav
+swing3.wav     <- 05_scifi_ambient/097_whoosh_3.wav
+slash1.wav     <- 02_combat/025_sword_slash_1.wav
+slash2.wav     <- 02_combat/025_sword_slash_2.wav
+roll1.wav      <- 04_game_system/067_dash_1.wav
+roll2.wav      <- 04_game_system/067_dash_2.wav
+guard1.wav     <- 02_combat/028_shield_block_1.wav
+guard2.wav     <- 02_combat/028_shield_block_2.wav
+charge1.wav    <- 03_magic_items/049_charge_up_1.wav
+final1.wav     <- 02_combat/034_explosion_1.wav
+shot1.wav      <- 02_combat/033_laser_1.wav
+shot2.wav      <- 02_combat/033_laser_2.wav
+rise1.wav      <- 03_magic_items/046_wind_spell_1.wav
+boom1.wav      <- 02_combat/035_explosion_small_1.wav
+boom2.wav      <- 02_combat/035_explosion_small_2.wav
+burst1.wav     <- 03_magic_items/043_fire_spell_1.wav
+magic1.wav     <- 03_magic_items/042_magic_cast_1.wav
+item1.wav      <- 03_magic_items/052_item_pickup_1.wav
+item2.wav      <- 03_magic_items/052_item_pickup_2.wav
+block1.wav     <- 04_game_system/069_door_close_1.wav
+block2.wav     <- 04_game_system/069_door_close_2.wav
+count1.wav     <- 04_game_system/073_countdown_1.wav
+go1.wav        <- 04_game_system/074_start_1.wav
+set1.wav       <- 04_game_system/071_stage_clear_1.wav
+win1.wav       <- 04_game_system/076_victory_1.wav
+pause1.wav     <- 04_game_system/077_pause_1.wav
+ui_move1.wav   <- 01_menu_ui/001_cursor_move_1.wav
+ui_move2.wav   <- 01_menu_ui/001_cursor_move_2.wav
+ui_ok1.wav     <- 01_menu_ui/002_select_1.wav
+ui_ok2.wav     <- 01_menu_ui/002_select_2.wav
+ui_go1.wav     <- 01_menu_ui/003_confirm_1.wav
+ui_back1.wav   <- 01_menu_ui/005_back_1.wav
+vs1.wav        <- 02_combat/023_critical_1.wav

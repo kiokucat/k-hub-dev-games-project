@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>スマッシュコア</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block">
+<style>
+:root{--bg:#0f1220}
+@media (prefers-color-scheme: dark){:root{--bg:#0f1220}}
+html,body{margin:0;height:100%;background:var(--bg);font-family:system-ui,"Hiragino Sans","Yu Gothic",sans-serif}
+body{overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{display:block;position:fixed;inset:0;touch-action:none}
+#tc{position:fixed;inset:0;z-index:5;pointer-events:none;display:none;--bs:clamp(46px,min(9vw,13vh),76px);--hb:100px}
+#tc.on{display:block}
+.grp{position:absolute;bottom:var(--hb);display:grid;gap:8px;grid-template-columns:repeat(3,var(--bs));grid-auto-rows:var(--bs);pointer-events:none}
+#gl{left:max(12px,env(safe-area-inset-left))}
+#gr{right:max(12px,env(safe-area-inset-right))}
+.tb{pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;border-radius:16px;background:linear-gradient(160deg,rgba(44,56,118,.72),rgba(12,16,40,.72));border:2px solid rgba(255,255,255,.8);box-shadow:0 3px 10px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.35);backdrop-filter:blur(3px);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;font:bold 11px system-ui;cursor:pointer;transition:transform .06s}
+.tb.dn{background:linear-gradient(160deg,#ffe27a,#ffb81f);color:#111;transform:scale(.93)}
+.tb.rdy{background:linear-gradient(160deg,#ffe27a,#ff9d1f);color:#111;animation:pl .7s infinite alternate}
+.tb.lk{opacity:.4;filter:grayscale(1)}
+@keyframes pl{from{box-shadow:0 0 10px 2px #ffd23f}to{box-shadow:0 0 24px 8px #ffd23f}}
+.tb i{font-style:normal;font-size:10px;line-height:1.1;margin-top:2px}
+.ms{font-family:'Material Symbols Outlined';font-weight:normal;font-size:calc(var(--bs)*.42);line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-feature-settings:'liga';font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24}
+.ms.fb{font-family:system-ui,sans-serif;font-weight:bold;font-size:calc(var(--bs)*.34)}
+#tm{position:fixed;inset:0;z-index:5;pointer-events:none;display:none}
+#tm.on{display:block}
+#xb,#tg{position:absolute;top:calc(8px + env(safe-area-inset-top));width:42px;height:42px;border-radius:12px}
+#tg{right:max(8px,env(safe-area-inset-right))}
+#xb{right:calc(max(8px,env(safe-area-inset-right)) + 50px)}
+#xb .ms,#tg .ms{font-size:24px}
+</style>
+</head>
+<body>
+<canvas id="c" width="960" height="540"></canvas>
+<div id="tc"><div class="grp" id="gl"></div><div class="grp" id="gr"></div></div><div id="tm"><button class="tb" id="xb" aria-label="メニュー"><span class="ms" data-ic="close" data-fb="x"></span></button><button class="tb" id="tg" aria-label="モバイルボタン表示切替"><span class="ms" data-ic="touch_app" data-fb="T"></span></button></div>
+<script src="js/01-core.js"></script>
+<script src="js/02-stages.js"></script>
+<script src="js/03-models.js"></script>
+<script src="js/04-characters.js"></script>
+<script src="js/05-items-gimmicks.js"></script>
+<script src="js/06-moves-time.js"></script>
+<script src="js/07-loop-stages.js"></script>
+<script src="js/08-modes.js"></script>
+<script src="js/09-ui.js"></script>
+<script src="js/10-effects.js"></script>
+<script src="js/11-feedback.js"></script>
+<script src="js/12-online.js"></script>
+</body>
+</html>
