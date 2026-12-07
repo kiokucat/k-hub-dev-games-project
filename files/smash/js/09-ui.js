@@ -7,7 +7,7 @@ let tcPad='js';try{if(localStorage.getItem('smashTcPad')==='dp')tcPad='dp';}catc
 const vib=n=>{try{navigator.vibrate&&navigator.vibrate(n||8);}catch(e){}};
 function kd(c){if(!keys[c])pressed[c]=true;keys[c]=true;}
 function ku(c){keys[c]=false;}
-function tsSync(){const w={l:TS.l,r:TS.r,u:TS.u||TS.ju,d:TS.d,s:TS.s,a:TS.a};for(const k in w){const c=TKC[k];if(w[k]&&!keys[c])kd(c);else if(!w[k]&&keys[c])ku(c);}}
+function tsSync(){const w={l:TS.l,r:TS.r,u:TS.u||TS.ju,d:TS.d||TS.jd,s:TS.s,a:TS.a};for(const k in w){const c=TKC[k];if(w[k]&&!keys[c])kd(c);else if(!w[k]&&keys[c])ku(c);}}
 const jsEl=document.getElementById('js'),jbEl=document.getElementById('jb'),jkEl=document.getElementById('jk'),dpEl=document.getElementById('dp'),pbEl=document.getElementById('pb');
 let jPid=null,jOx=0,jOy=0,jRx=0,jRy=0;const JR=58;
 function setDir(l,r,u,d,dx,dy){TS.l=l;TS.r=r;TS.u=u;TS.d=d;TS.dx=dx;TS.dy=dy;tsSync();}
@@ -40,7 +40,7 @@ dpEl.addEventListener('pointermove',e=>{if(e.pointerId===dPid){e.preventDefault(
 ['pointerup','pointercancel','lostpointercapture'].forEach(n=>dpEl.addEventListener(n,e=>{if(e.pointerId===dPid)dpEnd();}));
 dpEl.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('resize',()=>{if(jPid===null)jsHome();});
-function tcRelease(){TS.ju=TS.s=TS.a=0;jPid=null;dPid=null;setDir(0,0,0,0,0,0);jsHome();for(const a of dpEl.children)a.classList.remove('on');document.querySelectorAll('.tb.dn').forEach(b=>b.classList.remove('dn'));}
+function tcRelease(){TS.ju=TS.s=TS.a=TS.jd=0;jPid=null;dPid=null;setDir(0,0,0,0,0,0);jsHome();for(const a of dpEl.children)a.classList.remove('on');document.querySelectorAll('.tb.dn').forEach(b=>b.classList.remove('dn'));}
 /* Bはスティックの向きで 通常/↑/→/↓ に切替 */
 function bDir(){const ax=Math.abs(TS.dx),ay=Math.abs(TS.dy);if(TS.u&&ay>=ax*.7)return'u';if(TS.d&&ay>=ax*.7)return'd';if(TS.l||TS.r)return'b';return'n';}
 function bindTb(b,k){
@@ -96,20 +96,72 @@ function cfgKey(code){const c=keyCfg;if(!c)return;
  if(KRES.has(code)||/^(Control|Alt|Meta)/.test(code)){c.msg='そのキーは割り当てできません('+kcl(code)+')';return;}
  const nm=a=>KACT.find(x=>x[0]===a)[1],sw=assignKey(c.p,c.wait,code);
  c.msg=sw?'['+kcl(code)+'] を使っていた P'+(sw[0]+1)+' の「'+nm(sw[1])+'」と入れ替えました':'['+kcl(code)+'] に設定しました';c.wait=null;}
+/* ---- キー設定画面(キーボード図つき) ---- */
+const KB_SH={l:'左',r:'右',u:'跳',d:'下',a:'攻',s:'防',b:'必',q:'固',blk:'設',z:'札',sm:'強',ro:'避',bu:'↑必',bs:'→必',bd:'↓必'};
+const KB_COL={l:'#4db8ff',r:'#4db8ff',u:'#4db8ff',d:'#4db8ff',a:'#ff5a5f',s:'#5fd97a',b:'#ff9d2e',q:'#b46bff',blk:'#c9955a',z:'#ffd23f',sm:'#ff8aa0',ro:'#38e0d0',bu:'#ffb35a',bs:'#ffb35a',bd:'#ffb35a'};
+const KB_RES=code=>KRES.has(code)||/^(Control|Alt|Meta)/.test(code)||code==='Backspace'||code==='Delete';
+const KBL=(function(){const L=[],add=(c,l,x,y,w,h)=>L.push({c,l,x,y,w:w||1,h:h||1});
+ const D=n=>['Digit'+n,String(n)],Kc=ch=>['Key'+ch,ch];
+ const rows=[
+  [['Backquote','`'],D(1),D(2),D(3),D(4),D(5),D(6),D(7),D(8),D(9),D(0),['Minus','-'],['Equal','='],['Backspace','BS',2]],
+  [['Tab','Tab',1.5],...'QWERTYUIOP'.split('').map(Kc),['BracketLeft','['],['BracketRight',']'],['Backslash','\\',1.5]],
+  [['CapsLock','Caps',1.75],...'ASDFGHJKL'.split('').map(Kc),['Semicolon',';'],['Quote',"'"],['Enter','Enter',2.25]],
+  [['ShiftLeft','Shift',2.25],...'ZXCVBNM'.split('').map(Kc),['Comma',','],['Period','.'],['Slash','/'],['ShiftRight','Shift',2.75]],
+  [['ControlLeft','Ctrl',2],['AltLeft','Alt',2],['Space','Space',7],['AltRight','Alt',2],['ControlRight','Ctrl',2]]];
+ rows.forEach((r,ri)=>{let x=0;r.forEach(k=>{add(k[0],k[1],x,ri,k[2]);x+=k[2]||1;});});
+ add('ArrowUp','↑',16.5,3);add('ArrowLeft','←',15.5,4);add('ArrowDown','↓',16.5,4);add('ArrowRight','→',17.5,4);
+ const N=19;add('NumLock','Num',N,0);add('NumpadDivide','/',N+1,0);add('NumpadMultiply','*',N+2,0);add('NumpadSubtract','-',N+3,0);
+ add('Numpad7','7',N,1);add('Numpad8','8',N+1,1);add('Numpad9','9',N+2,1);add('NumpadAdd','+',N+3,1,1,2);
+ add('Numpad4','4',N,2);add('Numpad5','5',N+1,2);add('Numpad6','6',N+2,2);
+ add('Numpad1','1',N,3);add('Numpad2','2',N+1,3);add('Numpad3','3',N+2,3);add('NumpadEnter','Ent',N+3,3,1,2);
+ add('Numpad0','0',N,4,2);add('NumpadDecimal','.',N+2,4);
+ return L;})();
+function kbClick(code){const c=keyCfg;if(!c)return;
+ if(c.wait){cfgKey(code);return;}
+ const k=KS[c.p];for(const[a] of KACT)if(k[a]===code){c.wait=a;c.msg='';return;}
+ c.msg='先に下の操作ボタンを選んでから、キーを押す(図のキーをクリックでもOK)';}
 function drawKeyCfg(){
  UI.length=0;UI.push({x:0,y:0,w:innerWidth,h:innerHeight,fn:()=>{}});
- const c=keyCfg,k=KS[c.p];
+ const c=keyCfg,k=KS[c.p],now=performance.now()/1000,mine={},others={},hx=(PT.x-VT.ox)/VT.u,hy=(PT.y-VT.oy)/VT.u;
+ for(const[a] of KACT)if(k[a])mine[k[a]]=a;
+ KS.forEach((o,q)=>{if(q===c.p)return;for(const[a] of KACT)if(o[a])(others[o[a]]=others[o[a]]||[]).push(q);});
  panel(36,16,888,508,{st:'#ffd23f',top:'#ffd23f'});
- ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font='italic 900 30px system-ui';T2('キー設定',WW/2,58,'#ffd23f',7);
- for(let i=0;i<4;i++){const on=c.p===i;btn(150+i*160,72,140,36,'P'+(i+1),null,null,()=>{keyCfg.p=i;keyCfg.wait=null;keyCfg.msg='';},{fs:16,stroke:COLS[i],col:on?'rgba(190,140,20,.95)':undefined,glow:on?COLS[i]:undefined});}
- KACT.forEach(([a,nm],i)=>{const x=50+((i/5)|0)*290,y=124+(i%5)*60,wt=c.wait===a,op=KOPT.has(a);
-  ctx.textAlign='left';ctx.font='bold 15px system-ui';T2(nm,x,y+28,op?'#9fe8ff':'#fff',4,128);
-  btn(x+132,y,150,44,wt?'キーを押す…':kcl(k[a]),null,null,()=>{keyCfg.wait=a;keyCfg.msg='';},{fs:17,col:wt?'rgba(190,140,20,.95)':undefined,glow:wt?'#ffd23f':undefined});});
- ctx.textAlign='center';ctx.font='bold 14px system-ui';
- T2(c.msg||(c.wait?'割り当てたいキーを押してください(Esc キャンセル'+(KOPT.has(c.wait)?' / Backspace で未設定に戻す':'')+')':'変えたい操作を押してからキーを押します。水色の技は未設定でもOK(設定すると技ごとの専用キーで出せます)'),WW/2,446,c.msg?'#ffd23f':'#cfe',3,860);
- btn(150,456,300,44,'すべて初期設定に戻す','restart_alt','↻',()=>{resetKeys();keyCfg.wait=null;keyCfg.msg='すべて初期設定に戻しました';},{fs:15});
- btn(510,456,300,44,'閉じる','close','x',()=>{closeKeyCfg();},{fs:16,col:'rgba(190,140,20,.95)'});
- ctx.font='11px system-ui';T2('同じキーを使っている操作とは自動で入れ替わります / 設定は自動保存 / Esc で閉じる',WW/2,516,'#fff',3,860);
+ ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font='italic 900 28px system-ui';T2('キー設定',WW/2,54,'#ffd23f',7);
+ for(let i=0;i<4;i++){const on=c.p===i;btn(150+i*160,62,140,34,'P'+(i+1),null,null,()=>{keyCfg.p=i;keyCfg.wait=null;keyCfg.msg='';},{fs:16,stroke:COLS[i],col:on?'rgba(190,140,20,.95)':undefined,glow:on?COLS[i]:undefined});}
+ /* --- キーボード図 --- */
+ const U=36,X0=66,Y0=110;
+ ctx.save();ctx.fillStyle='rgba(6,9,30,.8)';ctx.beginPath();ctx.roundRect(X0-14,Y0-8,23*U+22,5*U+14,12);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='rgba(190,215,255,.35)';ctx.stroke();ctx.restore();
+ for(const K of KBL){const x=X0+K.x*U,y=Y0+K.y*U,w=K.w*U-3,h=K.h*U-3,res=KB_RES(K.c),a=mine[K.c],hv=!res&&hx>=x&&hx<=x+w&&hy>=y&&hy<=y+h,sel=a&&c.wait===a;
+  ctx.save();
+  const col=a?KB_COL[a]:null;
+  ctx.fillStyle=col||(res?'#0f1330':hv?'#3a4694':'#232d66');ctx.beginPath();ctx.roundRect(x,y,w,h,6);ctx.fill();
+  const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(255,255,255,'+(a?.35:.16)+')');g.addColorStop(.5,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,.25)');ctx.fillStyle=g;ctx.fill();
+  if(sel){ctx.shadowColor='#ffd23f';ctx.shadowBlur=14;}
+  ctx.lineWidth=sel?3:(c.wait&&!res?1.5:1.2);
+  ctx.strokeStyle=sel?'#fff':(c.wait&&!res)?'rgba(255,226,122,'+(.35+.3*Math.sin(now*6))+')':hv?'#fff':'rgba(255,255,255,.35)';ctx.stroke();ctx.shadowBlur=0;
+  ctx.textBaseline='middle';
+  if(a){const dk=lumOf(col)>.6;ctx.fillStyle=dk?'rgba(0,0,0,.6)':'rgba(255,255,255,.85)';ctx.font='bold 9px system-ui';ctx.textAlign='left';ctx.fillText(K.l,x+4,y+8);
+   ctx.fillStyle=dk?'#111':'#fff';ctx.font='bold '+(KB_SH[a].length>2?11:15)+'px system-ui';ctx.textAlign='center';ctx.fillText(KB_SH[a],x+w/2,y+h/2+4,w-4);}
+  else{ctx.fillStyle=res?'rgba(255,255,255,.22)':'rgba(255,255,255,.75)';ctx.font='bold '+(K.l.length>2?9:12)+'px system-ui';ctx.textAlign='center';ctx.fillText(K.l,x+w/2,y+h/2+1,w-4);}
+  const o=others[K.c];if(o)o.slice(0,3).forEach((q,j)=>{ctx.beginPath();ctx.arc(x+w-6-j*9,y+h-6,3.6,0,6.3);ctx.fillStyle=COLS[q];ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#000';ctx.stroke();});
+  ctx.restore();
+  if(!res)vr(x,y,w,h,()=>kbClick(K.c));}
+ /* --- 操作一覧(色はキーボード図と対応) --- */
+ KACT.forEach(([a,nm],i)=>{const cx=i%5,cy=(i/5)|0,x=54+cx*170,y=304+cy*44,w=164,h=38,wt=c.wait===a,op=KOPT.has(a),has=!!k[a];
+  ctx.save();if(wt){ctx.shadowColor='#ffd23f';ctx.shadowBlur=14;}
+  ctx.fillStyle=wt?'rgba(190,140,20,.95)':'rgba(22,30,76,.95)';ctx.beginPath();ctx.roundRect(x,y,w,h,9);ctx.fill();ctx.shadowBlur=0;
+  const gl=ctx.createLinearGradient(0,y,0,y+h);gl.addColorStop(0,'rgba(255,255,255,.18)');gl.addColorStop(.5,'rgba(255,255,255,0)');ctx.fillStyle=gl;ctx.fill();
+  ctx.lineWidth=wt?3:1.5;ctx.strokeStyle=wt?'#ffd23f':(PT.x>=VT.ox+x*VT.u&&PT.x<=VT.ox+(x+w)*VT.u&&PT.y>=VT.oy+y*VT.u&&PT.y<=VT.oy+(y+h)*VT.u)?'#fff':'rgba(255,255,255,.4)';ctx.stroke();
+  ctx.fillStyle=KB_COL[a];ctx.beginPath();ctx.roundRect(x+6,y+7,6,h-14,3);ctx.fill();
+  ctx.textBaseline='middle';ctx.textAlign='left';ctx.font='bold 12px system-ui';ctx.fillStyle=op?'#9fe8ff':'#fff';ctx.fillText(nm,x+18,y+h/2+1,82);
+  const cw=54,kx=x+w-cw-6;ctx.fillStyle=has||wt?'#0b0f2c':'rgba(11,15,44,.6)';ctx.beginPath();ctx.roundRect(kx,y+6,cw,h-12,6);ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=KB_COL[a];ctx.stroke();
+  ctx.textAlign='center';ctx.font='bold '+(wt?11:14)+'px system-ui';ctx.fillStyle=wt?'#ffd23f':has?'#fff':'rgba(255,255,255,.4)';ctx.fillText(wt?'キー…':kcl(k[a]),kx+cw/2,y+h/2+1,cw-6);
+  ctx.restore();vr(x,y,w,h,()=>{keyCfg.wait=(keyCfg.wait===a?null:a);keyCfg.msg='';});});
+ ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font='bold 13px system-ui';
+ T2(c.msg||(c.wait?'割り当てたいキーを押してください(図のキーをクリックでもOK / Esc キャンセル'+(KOPT.has(c.wait)?' / Backspace で未設定':'')+')':'操作を選んでからキーを押します。水色の文字の技は未設定でもOK(設定すると専用キーで出せます)'),WW/2,452,c.msg?'#ffd23f':'#cfe',3,860);
+ btn(150,462,300,40,'すべて初期設定に戻す','restart_alt','↻',()=>{resetKeys();keyCfg.wait=null;keyCfg.msg='すべて初期設定に戻しました';},{fs:15});
+ btn(510,462,300,40,'閉じる','close','x',()=>{closeKeyCfg();},{fs:16,col:'rgba(190,140,20,.95)'});
+ ctx.font='11px system-ui';T2('色つきキー=いまのプレイヤーの割り当て / 小さな丸=他のプレイヤーが使用中 / 同じキーは自動で入れ替え / 自動保存',WW/2,516,'#fff',3,860);
 }
 function pracRestore(){if(pracBk){Object.assign(RULE,pracBk);pracBk=null;}}
 const PRAC_STAGE={name:'練習ステージ',prac:true,plain:true,th:th('#ffffff','#ffffff','#ffffff','#ffffff','#ffffff'),plats:[{x:-6000,y:410,w:12960,h:96,solid:true}]};
@@ -243,7 +295,7 @@ function drawPause(){
   btn(WW/2-150,350,300,42,'チュートリアルをやめる','close','x',()=>{endTutorial('title');},{fs:16,col:'rgba(90,40,20,.85)'});}
  else{btn(WW/2-150,302,300,42,CP.on?'大会ボードへ(この試合は無効)':(prac?'キャラ選択へ':'ステージ選択へ'),'grid_view','▦',()=>{if(CP.on){CP.cur=null;CP.redo=false;CP.ph=CP.champ>=0?'end':'board';leaveMatch('comp');}else leaveMatch(prac?'setup':'select');},{fs:CP.on?14:16});
   btn(WW/2-150,350,300,42,'タイトルへ','home','H',()=>{leaveMatch('title');},{fs:16});}
- btn(WW/2-150,392,300,28,'モバイルボタン: '+(tcHide?'非表示':'表示'),'touch_app','T',tcToggle,{fs:13});btn(WW/2-150,424,300,28,'移動: '+(tcPad==='dp'?'十字キー':'ジョイスティック')+'(切替)','gamepad','P',tcPadToggle,{fs:13});
+ btn(WW/2-150,392,300,28,'タッチ操作の設定','touch_app','T',()=>{if(window.tcCfgOpen)tcCfgOpen();},{fs:13});btn(WW/2-150,424,300,28,'移動: '+(tcPad==='dp'?'十字キー':'ジョイスティック')+'(切替)','gamepad','P',tcPadToggle,{fs:13});
  ctx.font='11px system-ui';T2('Esc でつづける',WW/2,446,'#fff',3);
 }
 /* ---- ヘルプ ---- */

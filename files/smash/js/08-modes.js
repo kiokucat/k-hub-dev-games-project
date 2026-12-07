@@ -484,7 +484,7 @@ function screens0(){
    mHead('MAIN MENU',62,59,28,'left');
    ctx.font='bold 13px system-ui';T2('メインメニュー',246,59,'#fff',3);
    ctx.restore();
-   btn(730,12,200,28,'モバイルボタン: '+(tcHide?'非表示':'表示'),'touch_app','T',tcToggle,{fs:12});btn(730,44,200,28,'移動: '+(tcPad==='dp'?'十字キー':'ジョイスティック'),'gamepad','P',tcPadToggle,{fs:12});
+   btn(730,12,200,28,'タッチ操作の設定','touch_app','T',()=>{if(window.tcCfgOpen)tcCfgOpen();},{fs:12});btn(730,44,200,28,'移動: '+(tcPad==='dp'?'十字キー':'ジョイスティック'),'gamepad','P',tcPadToggle,{fs:12});
    const items=[
      {x:50,y:104,w:450,h:376,c0:'#ff5a4a',c1:'#a50f1b',lab:'大乱闘',sub:'SMASH',ic:'',fb:'',fs:74},
      {x:524,y:104,w:386,h:56,c0:'#b46bff',c1:'#5a2aa8',lab:'トーナメント・モード',sub:'TOURNAMENT / MODES',ic:'emoji_events',fb:'M',fs:24},

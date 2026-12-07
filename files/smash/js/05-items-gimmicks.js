@@ -358,66 +358,91 @@ function startGame(isTut){if(prac&&isTut!==true){if(!pracBk)pracBk=Object.assign
  state='play';}
 
 function nearest(p){let b=null,bd=1e9;for(const q of players){if(q===p||q.ko>0||q.out||ally(p,q))continue;
- const d=Math.abs(q.x-p.x)+Math.abs(q.y-p.y)*.5;if(d<bd){bd=d;b=q}}return b}
+ /* 近さ + 蓄積ダメージが高い相手を優先して狙う(撃墜しやすい) */
+ const d=Math.abs(q.x-p.x)+Math.abs(q.y-p.y)*.5-Math.min(vdm(q),150)*(p.lv>=5?1.4:0);if(d<bd){bd=d;b=q}}return b}
+/* ===== CPU AI (強化版) =====
+   ・相手の動きを先読みして間合いを管理 / 飛び道具を見て防御・ジャンプ
+   ・相手の攻撃の隙を狙う反撃 / 崖際での待ち伏せ(復帰阻止) / 高ダメージ相手に強攻撃でフィニッシュ
+   ・連続攻撃(コンボ) / 復帰はジャンプ→上必殺→ブロック設置の順で粘る */
 function ai(p){
  const c={L:0,R:0,D:0,J:0,A:0,S:0,B:null,Q:0,blk:0,Z:0,U:0,sm:0},m=plats[0],mid=m.x+m.w/2;
  if(p.dummy)return c;
- const dt=STEP,lv=p.lv||5,F=.35+lv*.13,Rn=Math.random;
- const a=p.ai||(p.ai={sp:1+Rn()*2,up:2,at:.3,sh:0,jc:0});
- a.sp-=dt;a.up-=dt;a.at-=dt;a.sh-=dt;a.jc-=dt;
+ const dt=STEP,lv=p.lv||5,F=.35+lv*.13,Rn=Math.random,hi=lv>=6,pro=lv>=8;
+ const a=p.ai||(p.ai={sp:1+Rn()*2,up:2,at:.3,sh:0,jc:0,oa:0,rt:0,dir:0,dt:0,mv:0});
+ a.sp-=dt;a.up-=dt;a.at-=dt;a.sh-=dt;a.jc-=dt;a.dt-=dt;
  const ch=r=>Rn()<r*F*dt;/* r=回/秒 (レベルで増減) */
- if(p.ledge){if(p.ledge.t>.35&&ch(3)){if(Rn()<.5)c.J=1;else(p.ledge.s>0?c.L=2:c.R=2);}return c;}
+ if(p.ledge){if(p.ledge.t>.3&&ch(4)){if(Rn()<.55)c.J=1;else(p.ledge.s>0?c.L=2:c.R=2);}return c;}
  if(p.cling){if(ch(6))c.J=1;else(p.cling>0?c.R=1:c.L=1);return c;}
  /* --- 場外/復帰 --- */
  const off=((p.x<m.x-5||p.x>m.x+m.w+5)&&p.y+p.h>m.y-50)||p.y+p.h>m.y+8;
  if(off){
   const under=p.x>m.x-20&&p.x<m.x+m.w+20&&p.y>m.y+20;
   if(under)(p.x<mid?c.L=1:c.R=1);else(mid<p.x?c.L=1:c.R=1);
-  const low=p.y+p.h>m.y+10;
-  if(p.vy>60&&p.jumps>0&&low&&ch(8))c.J=1;
-  else if(p.vy>60&&p.jumps<=0&&!p.upu&&p.y+p.h>m.y+30&&ch(7))c.B='u';
-  else if(p.vy>250&&p.upu&&p.blk>0&&ch(3))c.blk=1;
+  const low=p.y+p.h>m.y+10,k=2+lv*.9;
+  if(p.vy>60&&p.jumps>0&&low&&ch(8+k))c.J=1;
+  else if(p.vy>60&&p.jumps<=0&&!p.upu&&p.y+p.h>m.y+(hi?5:30)&&ch(7+k))c.B='u';
+  else if(p.vy>180&&(p.upu||p.jumps<=0)&&p.blk>0&&p.y+p.h>m.y+60&&ch(3+lv*.5))c.blk=1;
   return c;}
  const o=nearest(p);
  if(!o){if(Math.abs(mid-p.x)>40)(mid<p.x?c.L=1:c.R=1);return c;}
- const dy=o.y-p.y,rx=o.x-p.x,ax=Math.abs(rx),dir=rx<0?-1:1,oh=vdm(o);
+ const dy=o.y-p.y,oh=vdm(o),pv=hi?.22:.1;
+ const px=o.x+(o.vx||0)*pv,rx=px-p.x,ax=Math.abs(o.x-p.x),dir=rx<0?-1:1;
+ /* 相手の攻撃の終わりを覚えておく(反撃の隙) */
+ if(o.atk>=0||o.sp)a.oa=.42;else a.oa-=dt;
  /* 相手が場外なら崖際で待つ(追って落ちない) */
  const oOff=o.y+o.h>m.y+30&&(o.x<m.x||o.x>m.x+m.w);
- const tx=oOff?clampN(o.x,m.x+30,m.x+m.w-30):o.x,mdx=tx-p.x,mdir=mdx<0?-1:1;
- /* 足場の端で落ちないか */
+ const tx=oOff?clampN(o.x,m.x+34,m.x+m.w-34):px,mdx=tx-p.x,mdir=mdx<0?-1:1;
  const safe=d=>{const q=p.on;if(!p.ground||!q)return true;const nx=p.x+d*30;return nx>q.x-4&&nx<q.x+q.w+4;};
+ /* --- 飛び道具が来たら防御かジャンプで避ける --- */
+ if(lv>=3&&p.ground&&a.sh<=0){for(const s of shots){if(!s.own||s.own===p||ally(p,s.own))continue;
+   const sx=p.x-s.x;if(Math.abs(sx)<280&&Math.sign(sx)===Math.sign(s.vx||0)&&Math.abs(p.y+p.h/2-s.y)<56&&ch(6+lv*.4)){if(Rn()<.55){a.sh=.3;}else c.J=1;break;}}}
  /* --- 防御: 相手の攻撃が近い --- */
  if(a.sh>0){c.S=1;return c;}
- if(p.ground&&p.sh>.3&&o.atk>=0&&ax<110&&Math.abs(dy)<70&&ch(2.2)&&Rn()<.55){a.sh=.2+Rn()*.3;c.S=1;return c;}
- /* --- 移動 --- */
- const want=oOff?Math.abs(mdx)>25:ax>(lv>=6?52:62);
+ if(p.ground&&p.sh>.25&&(o.atk>=0||o.sp)&&ax<115&&Math.abs(dy)<75&&ch(2.4+lv*.15)&&Rn()<(hi?.7:.5)){a.sh=.18+Rn()*.3;c.S=1;return c;}
+ /* --- 切り札: 射程内の相手がいればためらわず --- */
+ if(p.meter>=100&&ax<520&&ch(1.2+lv*.12)){c.Z=1;return c;}
+ const inR=ax<80&&Math.abs(dy)<58;
+ /* --- 反撃(相手の攻撃の後の隙) / コンボ継続 --- */
+ const punish=a.oa>0&&o.atk<0&&!o.sp&&inR,combo=o.stun>0&&ax<100&&Math.abs(dy)<70;
+ if((punish||combo)&&lv>=2&&(a.at<=(combo?.22:0))&&ch(combo?14:10)){
+  c.A=1;(rx<0?c.L=1:c.R=1);
+  const edge=o.x<m.x+110||o.x>m.x+m.w-110;
+  if(dy<-40)c.U=1;else if(dy>40&&!p.ground)c.D=1;
+  if(oh>(edge?55:95)&&Rn()<(hi?.7:.4))c.sm=1;
+  a.at=(combo?.28:.45)+Rn()*.5/F;return c;}
+ /* --- 崖際の待ち伏せ: 復帰してくる相手を弾く --- */
+ if(oOff){
+  const near=Math.abs(o.x-clampN(o.x,m.x,m.x+m.w))<170;
+  if(Math.abs(mdx)>22&&safe(mdir))(mdir<0?c.L=1:c.R=1);
+  else if(near&&ax<110&&dy>-30&&ch(5)){c.A=1;(rx<0?c.L=1:c.R=1);if(oh>50)c.sm=1;a.at=.5;}
+  else if(near&&p.bcd<=0&&ax<520&&a.sp<=0&&ch(1.2)){c.B='n';(rx<0?c.L=1:c.R=1);a.sp=2.2;}
+  return c;}
+ /* --- 移動(間合い管理) --- */
+ const rng=hi?58:66,want=ax>rng;
  if(want){
   if(safe(mdir))(mdir<0?c.L=1:c.R=1);
   else if(dy>90&&ax<260&&ch(1.5))(mdir<0?c.L=1:c.R=1);/* 相手が下なら降りる */
   else if(Math.abs(dy)<70&&ax>130&&ch(4)){c.J=1;(mdir<0?c.L=1:c.R=1);}/* 隣の足場へ跳ぶ */
- }
+ }else if(o.shOn&&ax<70&&Rn()<.05){/* ガード固めの相手には少し引いて崩す */(rx<0?c.R=1:c.L=1);}
  /* --- 上下の追跡 --- */
- if(dy<-70&&!oOff){
+ if(dy<-70){
   if(p.ground&&ax<90&&ch(5))c.J=1;
   else if(p.ground&&ax>=90&&ch(.8)&&p.on&&p.on===m)c.J=1;
   else if(!p.ground&&p.jumps>0&&p.vy>-60&&dy<-100&&ch(3.5))c.J=1;}
  if(dy>70&&p.ground&&p.on&&!p.on.solid&&ax<160&&ch(3))c.D=1;
- /* --- 切り札 --- */
- if(p.meter>=100&&ax<460&&ch(.5)){c.Z=1;return c;}
- /* --- 通常攻撃(連打しない) --- */
- const inR=ax<78&&Math.abs(dy)<58;
- if(inR&&a.at<=0&&ch(5)){
+ /* --- 通常攻撃(連打しない/ガード中の相手には控えめ) --- */
+ if(inR&&a.at<=0&&ch(o.shOn?1.5:5+lv*.3)){
   c.A=1;(rx<0?c.L=1:c.R=1);
   if(dy<-40)c.U=1;else if(dy>40&&!p.ground)c.D=1;
-  if(oh>60&&Rn()<.3)c.sm=1;
-  a.at=.5+Rn()*.9/F;return c;}
+  if(oh>(hi?55:70)&&Rn()<(hi?.45:.3))c.sm=1;
+  a.at=.45+Rn()*.8/F;return c;}
  if(a.at>0&&ax<60&&Rn()<.012*F)(rx<0?c.R=1:c.L=1);/* 攻撃後に少し離れる */
  /* --- 固有技(クールダウン制) --- */
  const id=p.ch.id;
  if(a.up<=0&&a.at<=.2&&p.ucd<=0&&ch(.7)&&(id===7||id===11?p.dmg>20&&ax>(id===11?160:220):id===0||id===14?ax<420:id===12||id===16?ax<190&&Math.abs(dy)<90:id===17?ax<150&&Math.abs(dy)<80:ax>60&&ax<330&&Math.abs(dy)<70)){
   c.Q=1;(rx<0?c.L=1:c.R=1);a.up=4+Rn()*4;return c;}
- /* --- 必殺技(長めのクールダウン、候補からランダム) --- */
- if(a.sp<=0&&a.at<=.2&&ch(.9)){
+ /* --- 必殺技(長めのクールダウン、状況に合う候補からランダム) --- */
+ if(a.sp<=0&&a.at<=.2&&ch(.9+lv*.05)){
   const g=p.ground,xc=(p.xcd||0)<=0,lvl=Math.abs(dy)<60,L=[];
   if(g&&xc&&ax<110&&lvl)L.push('xn');
   if(g&&xc&&ax>100&&ax<380)L.push('xu');
