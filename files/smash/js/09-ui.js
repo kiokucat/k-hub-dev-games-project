@@ -184,6 +184,8 @@ function overlayStep(){
 /* ---- HUD(下のパネル): ダメージで振動 ---- */
 /* 枠なしHUD: 丸いアイコン+固有技リング / 大きなダメージ数字 / 名前 / 残機 / 切り札ゲージ。原点=スロット左下(240×108) */
 const HUD={nx:80,ny:-47,sx:80,sy:-27};
+/* プレイヤーのテーマカラーを白に寄せた色(ゲージ用) */
+function ringTint(c,k){const n=parseInt(String(c).slice(1,7),16);if(isNaN(n))return c;const m=v=>Math.round(v+(255-v)*k);return 'rgb('+m(n>>16)+','+m(n>>8&255)+','+m(n&255)+')';}
 function hudGlow(x,y,rx,ry,rgb,a){ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);const g=ctx.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba('+rgb+','+a+')');g.addColorStop(.55,'rgba('+rgb+','+(a*.6)+')');g.addColorStop(1,'rgba('+rgb+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,1,0,6.283);ctx.fill();ctx.restore();}
 function hudBar(x,y,w,h,fr,fill){ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,h/2);ctx.fillStyle='rgba(8,10,26,.6)';ctx.fill();ctx.clip();if(fr>0){ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,Math.max(h,w*fr),h,h/2);ctx.fill();ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(x,y,w*fr,h*.42);}ctx.restore();}
 function drawHud(){
@@ -204,8 +206,8 @@ function drawHud(){
   if(hk>0){ctx.fillStyle='rgba(255,60,60,'+(hk*.5)+')';ctx.beginPath();ctx.arc(cx,cy,28,0,TP);ctx.fill();}
   if(heal){ctx.fillStyle='rgba(70,255,150,'+(heal*.35)+')';ctx.beginPath();ctx.arc(cx,cy,28,0,TP);ctx.fill();}
   ctx.lineCap='round';ctx.lineWidth=4;ctx.strokeStyle='rgba(8,10,26,.6)';ctx.beginPath();ctx.arc(cx,cy,32.5,0,TP);ctx.stroke();
-  if(fr>0){ctx.save();if(rdy){ctx.shadowColor='#7fe6ff';ctx.shadowBlur=9+3*Math.sin(now/160);}ctx.strokeStyle=rdy?'#a8f0ff':'#3aa6c8';ctx.beginPath();ctx.arc(cx,cy,32.5,-Math.PI/2,-Math.PI/2+TP*fr);ctx.stroke();ctx.restore();}
-  if(rdy){ctx.fillStyle='#a8f0ff';ctx.beginPath();ctx.arc(cx+23,cy+23,8,0,TP);ctx.fill();ctx.fillStyle='#0b2233';ctx.font='900 10px system-ui';ctx.textAlign='center';ctx.fillText('固',cx+23,cy+26.6);}
+  if(fr>0){ctx.save();if(rdy){ctx.shadowColor=pc;ctx.shadowBlur=9+3*Math.sin(now/160);}ctx.strokeStyle=rdy?ringTint(pc,.45):pc;ctx.beginPath();ctx.arc(cx,cy,32.5,-Math.PI/2,-Math.PI/2+TP*fr);ctx.stroke();ctx.restore();}
+  if(rdy){const bc=ringTint(pc,.45);ctx.fillStyle=bc;ctx.beginPath();ctx.arc(cx+23,cy+23,8,0,TP);ctx.fill();ctx.fillStyle='#0b2233';ctx.font='900 10px system-ui';ctx.textAlign='center';ctx.fillText('固',cx+23,cy+26.6);}
   /* ダメージ% / HP: 被弾=赤、回復=緑 */
   const mix=(a,b,k)=>a.map((v,j)=>Math.round(v+(b[j]-v)*k));
   let c=[255,Math.round(255-r*210),Math.round(255-r*230)];c=mix(c,[255,48,48],Math.min(1,hk*1.4));c=mix(c,[72,255,140],heal);
