@@ -32,6 +32,10 @@ const GEN_STY=[];let GEN_T=null;
 let plats=STAGES[0].plats;
 const STARS=Array.from({length:140},(_,i)=>[(i*977%4800)-1700,(i*613%700)-450,1+i%3]);
 let cpuF=[false,true,true,true,true,true,true,true,true,true,true,true];
+/* ハット(空中防御で投げるアイテム)のON/OFF: プレイヤー(スロット)ごと */
+const hatOn=Array(12).fill(true);
+try{const sv=JSON.parse(localStorage.getItem('smashHat')||'null');if(Array.isArray(sv))sv.slice(0,12).forEach((v,i)=>{if(v===false)hatOn[i]=false;});}catch(e){}
+function hatTog(i){hatOn[i]=!hatOn[i];try{localStorage.setItem('smashHat',JSON.stringify(hatOn));}catch(e){}}
 const KS=[
  {l:'KeyA',r:'KeyD',u:'KeyW',d:'KeyS',a:'KeyF',s:'KeyG',b:'KeyH',q:'KeyR',z:'KeyT',blk:'KeyE'},
  {l:'ArrowLeft',r:'ArrowRight',u:'ArrowUp',d:'ArrowDown',a:'Comma',s:'Period',b:'Slash',q:'KeyM',z:'KeyN',blk:'KeyB'},

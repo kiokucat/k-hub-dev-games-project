@@ -645,6 +645,7 @@ function screens0(){
   btn(656,434,64,30,'名前','edit','N',()=>{renameSlot(ci);},{fs:11});
   btn(724,434,92,30,'画像/3D',null,null,()=>{uploadTarget=slotChar[ci];fileIn.click();},{fs:11});
   if(charImg[ch.id]||charModel[ch.id])btn(820,434,38,30,'','close','x',()=>{rmChar(ci);},{fs:11,col:'rgba(90,40,20,.85)'});
+  btn(862,434,82,30,'ハット '+(hatOn[ci]?'ON':'OFF'),'school','H',()=>{hatTog(ci);},{fs:11,glow:hatOn[ci]?'#ffd23f':null,col:hatOn[ci]?'rgba(190,140,20,.95)':null});
   ctx.textAlign='center';
   btn(16,484,90,40,'戻る','arrow_back','←',()=>{state=prac?'title':'select';},{fs:14});
   btn(112,484,130,40,'音/glb読込','library_music','♪',()=>{multiIn.click();},{fs:12});
@@ -652,7 +653,7 @@ function screens0(){
   btn(338,484,84,40,'3D小','zoom_out','-',()=>{am.scl=Math.max(.5,am.scl-.1);},{off:!am,fs:12});
   btn(428,484,84,40,'3D大','zoom_in','+',()=>{am.scl=Math.min(1.3,am.scl+.1);},{off:!am,fs:12});
   btn(560,484,384,44,'試合開始','play_arrow','▶',()=>{startGame();},{col:'rgba(190,140,20,.95)',fs:20,glow:'#ffd23f'});
-  ctx.textAlign='center';ctx.font='11px system-ui';T2('←→↑↓ キャラ選択　Enter 決定→次のプレイヤー(最後で開始)　Esc 前のプレイヤー/戻る　C 人間/CPU　U 画像/3D　M 一括　R 解除　Z/X 向き　Q/E 大きさ',W/2,536,'#fff',3,930);
+  ctx.textAlign='center';ctx.font='11px system-ui';T2('←→↑↓ キャラ選択　Enter 決定→次のプレイヤー(最後で開始)　Esc 前のプレイヤー/戻る　C 人間/CPU　V ハット　U 画像/3D　M 一括　R 解除　Z/X 向き　Q/E 大きさ',W/2,536,'#fff',3,930);
   return;
  }
  /* ---- ステージ選択 + ルール ---- */

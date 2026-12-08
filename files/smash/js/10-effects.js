@@ -116,7 +116,7 @@ hook('drawPause',o=>function(){o();
  try{const f=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
   const info=[['ステージ',(STAGES[sel]&&STAGES[sel].name)||'-'],['人数',nPl+'人'],['残機',(RULE.mode===1&&RULE.inf)||RULE.stocks>=50?'∞':RULE.stocks+'機'],['ブロック',RULE.blk?RULE.blk+'個':'なし'],['経過',f(gt)],['残り時間',tl>0?f(tl):'無制限']];
   let kk=[];try{kk=[['移動',kn('l')+' '+kn('r')],['ジャンプ',kn('u')],['攻撃',kn('a')],['防御',kn('s')],['必殺技',kn('b')],['固有技',kn('q')],['ブロック',kn('blk')],['切り札',kn('z')]];}catch(e){}
-  const side=(x,ttl,rows,c)=>{panel(x,86,236,374,{st:c,top:c});ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.font='italic 900 20px system-ui';T2(ttl,x+18,122,c,5);
+  const side=(x,ttl,rows,c)=>{panel(x,86,236,414,{st:c,top:c});ctx.save();ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.font='italic 900 20px system-ui';T2(ttl,x+18,122,c,5);
    rows.forEach((r,i)=>{const y=162+i*(rows.length>7?34:42);ctx.fillStyle='rgba(255,255,255,.06)';ctx.fillRect(x+12,y-18,212,30);
     ctx.font='bold 12px system-ui';ctx.fillStyle='#9fb4e8';ctx.textAlign='left';ctx.fillText(r[0],x+20,y+2);
     ctx.fillStyle='#fff';ctx.textAlign='right';ctx.font='bold 14px system-ui';ctx.fillText(String(r[1]),x+216,y+2,120);});ctx.restore();};

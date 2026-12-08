@@ -26,6 +26,8 @@ const st=document.createElement('style');st.textContent=`
 #tc.lefty #js{left:auto;right:0}
 #tc.swp #js{width:62%}#tc.swp #jb{display:none}
 #tc.edit .tb{outline:2px dashed #7fe6ff;touch-action:none}
+#tc.edit #js,#tc.edit #dp{outline:2px dashed #7fe6ff;background:rgba(127,230,255,.1);touch-action:none}
+#tc.edit #jb{opacity:.9}
 #tc.edit .tb.hid{visibility:visible;opacity:.35}
 #tcp{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(4,6,20,.72);font:14px system-ui,sans-serif;color:#fff}
 #tcp.on{display:flex}
@@ -63,14 +65,18 @@ eb.style.cssText='position:absolute;top:calc(8px + env(safe-area-inset-top));rig
 eb.innerHTML='<span class="ms" data-ic="tune" data-fb="⚙" style="font-size:24px"></span>';tm.appendChild(eb);setIcons(msOK);
 /* ---- 適用 ---- */
 const allTb=()=>[...tcEl.querySelectorAll('.tb')];
+const dpEl2=document.getElementById('dp');document.getElementById('js').dataset.k='js';dpEl2.dataset.k='dp';
+const padKey=()=>S.pad===2?'dp':'js';
 function apply(){
  tcEl.classList.toggle('lefty',S.lay===1);tcEl.classList.toggle('swp',S.pad===3);
  tcEl.style.setProperty('--sz',SZ[S.sz]);tcEl.style.setProperty('--to',S.op);
  gx.style.display=S.ext?'grid':'none';gl.style.display=S.ext?'grid':'none';
  for(const b of allTb()){const k=b.dataset.k;b.classList.toggle('hid',!!S.hid[k]);const o=S.off[k];b.style.translate=o?o[0]+'px '+o[1]+'px':'';}
+ for(const k of['js','dp']){const el=document.getElementById(k),o=S.off[k];el.style.translate=o?o[0]+'px '+o[1]+'px':'';}
  /* 移動方式: 0=スティック(浮動) 1=スティック(固定) 2=十字キー 3=スワイプ */
  const want=S.pad===2?'dp':'js';if(tcPad!==want){tcPad=want;try{localStorage.setItem('smashTcPad',tcPad);}catch(e){}tcRelease();applyPad();}
  window.__tcFix=S.pad===1;
+ try{if(jPid===null)jsHome();}catch(e){}
 }
 /* 固定スティック: 触れた位置ではなく常に左下の円を基準にする */
 const jsEl2=document.getElementById('js');
@@ -108,13 +114,14 @@ function render(){
  seg('ボタンの大きさ','sz',['小','標準','大','特大'])+
  '<div class="rw"><b>透明度</b><input type="range" min="25" max="100" value="'+Math.round(S.op*100)+'" id="tcop"></div>'+
  seg('移動方式','pad',['スティック(浮動)','スティック(固定)','十字キー','スワイプ(広い範囲)'])+
+ '<div class="rw"><b>'+(S.pad===2?'十字キー':'スティック')+'の位置</b><span style="font-size:12px;color:#cfe">横</span><input type="range" min="-360" max="360" value="'+((S.off[padKey()]||[0,0])[0])+'" id="tcjx"><span style="font-size:12px;color:#cfe">縦</span><input type="range" min="-260" max="160" value="'+((S.off[padKey()]||[0,0])[1])+'" id="tcjy"></div>'+
  tog('追加ボタン','ext','↑必殺・→必殺・↓必殺・下・防御(左)を表示')+
  tog('フリック','fl','A/Bボタンを弾く: A=強攻撃(方向つき) / B=上・下・横の必殺')+
  tog('画面ジェスチャー','gs','上スワイプ=ジャンプ / 下スワイプ=下 / ダブルタップ=回避')+
  tog('振動','vib','ボタンや被弾でバイブ')+
  '<div class="rw"><b>表示するボタン</b><div class="sg">'+Object.keys(NAMES).map(k=>'<button data-h="'+k+'" class="'+(S.hid[k]?'':'on')+'">'+NAMES[k]+'</button>').join('')+'</div></div>'+
  '<div class="ft"><button data-a="edit">配置をドラッグで編集</button><button data-a="reset">初期化</button><button data-a="close" class="on">閉じる</button></div>'+
- '<small>ボタンは右手/左手どちらでも使えます。配置編集中はボタンを指で動かせます。</small></div>';}
+ '<small>ボタンは右手/左手どちらでも使えます。スティック(十字キー)の位置はスライダーか「配置をドラッグで編集」で動かせます。</small></div>';}
 P.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.k){S[b.dataset.k]=+b.dataset.v;}
  else if(b.dataset.t){S[b.dataset.t]=S[b.dataset.t]?0:1;}
@@ -124,22 +131,24 @@ P.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  else if(b.dataset.a==='close'){closeP();return;}
  else if(b.dataset.a==='edit'){startEdit();return;}
  save();apply();render();});
-P.addEventListener('input',e=>{if(e.target.id==='tcop'){S.op=+e.target.value/100;save();apply();}});
+P.addEventListener('input',e=>{if(e.target.id==='tcop'){S.op=+e.target.value/100;save();apply();}
+ else if(e.target.id==='tcjx'||e.target.id==='tcjy'){const k=padKey(),o=S.off[k]||[0,0];S.off[k]=e.target.id==='tcjx'?[+e.target.value,o[1]]:[o[0],+e.target.value];save();apply();}});
 function openP(){if(state==='play'&&!paused&&!helpOpen){paused=true;wasPaused=true;tcRelease();}else wasPaused=false;render();P.classList.add('on');}
 function closeP(){P.classList.remove('on');if(wasPaused&&!window.__tcEdit){paused=false;wasPaused=false;}}
 window.tcCfgOpen=openP;eb.addEventListener('click',openP);
 /* ---- 配置編集 ---- */
-const bar=document.createElement('div');bar.id='tce';bar.innerHTML='<span>ボタンをドラッグして移動</span><button id="tcer">位置リセット</button><button id="tced">完了</button>';document.body.appendChild(bar);
+const bar=document.createElement('div');bar.id='tce';bar.innerHTML='<span>ボタン・スティックをドラッグして移動</span><button id="tcer">位置リセット</button><button id="tced">完了</button>';document.body.appendChild(bar);
 let eint=null,drag=null;
 function startEdit(){P.classList.remove('on');window.__tcEdit=true;tcEl.classList.add('edit');bar.classList.add('on');
  eint=setInterval(()=>{tcEl.classList.add('on');},80);tcEl.classList.add('on');}
 function endEdit(){window.__tcEdit=false;clearInterval(eint);tcEl.classList.remove('edit');bar.classList.remove('on');save();openP();}
 document.getElementById('tced').onclick=endEdit;
+const eIv=()=>{try{jsHome();}catch(e){}};
 document.getElementById('tcer').onclick=()=>{S.off={};save();apply();};
-tcEl.addEventListener('pointerdown',e=>{if(!window.__tcEdit)return;const b=e.target.closest('.tb');if(!b)return;e.preventDefault();e.stopPropagation();
+tcEl.addEventListener('pointerdown',e=>{if(!window.__tcEdit)return;const b=e.target.closest('.tb,#js,#dp');if(!b)return;e.preventDefault();e.stopPropagation();
  const o=S.off[b.dataset.k]||[0,0];drag={b,x:e.clientX,y:e.clientY,ox:o[0],oy:o[1],id:e.pointerId};try{b.setPointerCapture(e.pointerId);}catch(_){}} ,true);
-tcEl.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const nx=Math.round(drag.ox+e.clientX-drag.x),ny=Math.round(drag.oy+e.clientY-drag.y);S.off[drag.b.dataset.k]=[nx,ny];drag.b.style.translate=nx+'px '+ny+'px';},true);
-['pointerup','pointercancel'].forEach(n=>tcEl.addEventListener(n,e=>{if(drag&&drag.id===e.pointerId){drag=null;save();}},true));
+tcEl.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const nx=Math.round(drag.ox+e.clientX-drag.x),ny=Math.round(drag.oy+e.clientY-drag.y);const lim=drag.b.id==='js'||drag.b.id==='dp',cx=lim?Math.max(-360,Math.min(360,nx)):nx,cy=lim?Math.max(-260,Math.min(160,ny)):ny;S.off[drag.b.dataset.k]=[cx,cy];drag.b.style.translate=cx+'px '+cy+'px';},true);
+['pointerup','pointercancel'].forEach(n=>tcEl.addEventListener(n,e=>{if(drag&&drag.id===e.pointerId){drag=null;save();eIv();}},true));
 /* 編集中は本来のボタン動作(pointerdown)を止める */
 tcEl.addEventListener('pointerdown',e=>{if(window.__tcEdit)e.stopImmediatePropagation();},true);
 apply();

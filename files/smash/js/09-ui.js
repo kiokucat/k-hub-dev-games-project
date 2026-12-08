@@ -286,7 +286,7 @@ function drawOverlays(){
 /* ---- ポーズ ---- */
 function drawPause(){
  UI.length=0;UI.push({x:0,y:0,w:innerWidth,h:innerHeight,fn:()=>{}});
- panel(WW/2-190,86,380,374,{st:'#ffd23f',top:'#ffd23f'});
+ panel(WW/2-190,86,380,414,{st:'#ffd23f',top:'#ffd23f'});
  ctx.textAlign='center';ctx.font='italic 900 32px system-ui';T2('ポーズ',WW/2,132,'#ffd23f',7);
  btn(WW/2-150,150,300,46,'つづける','play_arrow','▶',()=>{paused=false;},{col:'rgba(190,140,20,.95)',fs:18,glow:'#ffd23f'});
  btn(WW/2-150,206,300,42,'ヘルプ','help','?',()=>{openHelp();},{fs:16});
@@ -296,7 +296,7 @@ function drawPause(){
  else{btn(WW/2-150,302,300,42,CP.on?'大会ボードへ(この試合は無効)':(prac?'キャラ選択へ':'ステージ選択へ'),'grid_view','▦',()=>{if(CP.on){CP.cur=null;CP.redo=false;CP.ph=CP.champ>=0?'end':'board';leaveMatch('comp');}else leaveMatch(prac?'setup':'select');},{fs:CP.on?14:16});
   btn(WW/2-150,350,300,42,'タイトルへ','home','H',()=>{leaveMatch('title');},{fs:16});}
  btn(WW/2-150,392,300,28,'タッチ操作の設定','touch_app','T',()=>{if(window.tcCfgOpen)tcCfgOpen();},{fs:13});btn(WW/2-150,424,300,28,'移動: '+(tcPad==='dp'?'十字キー':'ジョイスティック')+'(切替)','gamepad','P',tcPadToggle,{fs:13});
- ctx.font='11px system-ui';T2('Esc でつづける',WW/2,446,'#fff',3);
+ ctx.font='11px system-ui';T2('Esc でつづける',WW/2,484,'#fff',3);
 }
 /* ---- ヘルプ ---- */
 const HELP=['基本操作','攻撃・必殺技','動き・復帰','固有技・切り札','ルール','ギミック','技一覧'];

@@ -603,6 +603,7 @@ function setupInput(){
  const am=charModel[slotChar[ci]];
  if(am){if(pressed.KeyZ)am.yawOff-=Math.PI/2;if(pressed.KeyX)am.yawOff+=Math.PI/2;if(pressed.KeyQ)am.scl=Math.max(.5,am.scl-.1);if(pressed.KeyE)am.scl=Math.min(1.3,am.scl+.1);}
  if(pressed.KeyC&&cur<=8&&!prac)cpuF[ci]=!cpuF[ci];
+ if(pressed.KeyV)hatTog(ci);
  if(pressed.KeyR){delete charImg[slotChar[ci]];delete charModel[slotChar[ci]];saveImgs();}
  if(pressed.Enter){if(cur<nPl)cur++;else startGame();}
  if(pressed.Escape){if(cur>1)cur--;else state=prac?'title':'select';}

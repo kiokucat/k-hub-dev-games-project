@@ -357,6 +357,27 @@ function startGame(isTut){if(prac&&isTut!==true){if(!pracBk)pracBk=Object.assign
  if(!tut&&isTut!==true){const m=plats[0];for(const p of players){p.y=m.y-p.h;p.vy=0;p.ground=true;p.on=m;p.jumps=2;p.px=p.x;p.py=p.y;}cntd=prac?null:{t:0,last:-1};}
  state='play';}
 
+/* CPUの安全装置: 向きの固定(左右チラつき防止) + 足場の上で動けなくなったときの脱出 */
+function ai(p){
+ const c=aiRaw(p);if(p.dummy)return c;
+ const a=p.ai,dt=STEP,mvIn=(c.L===1||c.R===1);
+ if(mvIn&&p.ground&&!p.ledge&&!p.cling&&!(c.A||c.B||c.Z||c.Q)){
+  const d=c.L===1?-1:1;a.ct=(a.ct||0)-dt;
+  if(a.cd&&d!==a.cd&&a.ct>0){c.L=a.cd<0?1:0;c.R=a.cd>0?1:0;}
+  else{if(d!==a.cd)a.ct=.22;a.cd=d;}}
+ else a.ct=(a.ct||0)-dt;
+ if(p.ground&&p.stun<=0&&p.atk<0&&!p.sp&&!p.shOn&&p.roll<=0){
+  a.mt=(a.mt||0)+(mvIn?dt:0);a.kt=(a.kt||0)+dt;
+  if(a.kt>=.6){
+   if(a.mt>.4&&Math.abs(p.x-(a.kx===undefined?1e9:a.kx))<10){
+    const o=nearest(p);a.us=(a.us||0)+1;a.ut=3;
+    let d=o?(o.x<p.x?-1:1):(Math.random()<.5?-1:1);if(a.us%2===0)d=-d;a.ud=d;a.un=.5;}
+   a.kt=0;a.mt=0;a.kx=p.x;}
+  if(a.un>0){a.un-=dt;c.L=a.ud<0?1:0;c.R=a.ud>0?1:0;c.A=0;c.B=null;c.sm=0;
+   if(a.un>.38)c.J=1;if(a.us%3===0&&p.on&&!p.on.solid)c.D=1;}
+ }else{a.kt=0;a.mt=0;a.kx=p.x;a.un=0;}
+ if(a.ut>0){a.ut-=dt;if(a.ut<=0)a.us=0;}
+ return c;}
 function nearest(p){let b=null,bd=1e9;for(const q of players){if(q===p||q.ko>0||q.out||ally(p,q))continue;
  /* 近さ + 蓄積ダメージが高い相手を優先して狙う(撃墜しやすい) */
  const d=Math.abs(q.x-p.x)+Math.abs(q.y-p.y)*.5-Math.min(vdm(q),150)*(p.lv>=5?1.4:0);if(d<bd){bd=d;b=q}}return b}
@@ -364,12 +385,14 @@ function nearest(p){let b=null,bd=1e9;for(const q of players){if(q===p||q.ko>0||
    ・相手の動きを先読みして間合いを管理 / 飛び道具を見て防御・ジャンプ
    ・相手の攻撃の隙を狙う反撃 / 崖際での待ち伏せ(復帰阻止) / 高ダメージ相手に強攻撃でフィニッシュ
    ・連続攻撃(コンボ) / 復帰はジャンプ→上必殺→ブロック設置の順で粘る */
-function ai(p){
+function aiRaw(p){
  const c={L:0,R:0,D:0,J:0,A:0,S:0,B:null,Q:0,blk:0,Z:0,U:0,sm:0},m=plats[0],mid=m.x+m.w/2;
  if(p.dummy)return c;
- const dt=STEP,lv=p.lv||5,F=.35+lv*.13,Rn=Math.random,hi=lv>=6,pro=lv>=8;
+ const dt=STEP,lv=p.lv||5,F=.42+lv*.14,Rn=Math.random,hi=lv>=6,pro=lv>=8;
  const a=p.ai||(p.ai={sp:1+Rn()*2,up:2,at:.3,sh:0,jc:0,oa:0,rt:0,dir:0,dt:0,mv:0});
  a.sp-=dt;a.up-=dt;a.at-=dt;a.sh-=dt;a.jc-=dt;a.dt-=dt;
+ /* 向き判定は不感帯つき: 相手が真上/真下で左右にチラつくのを防ぐ */
+ const fd=dx=>{if(Math.abs(dx)>16)a.fd=dx<0?-1:1;return a.fd||p.face||1;},go=d=>{if(d<0)c.L=1;else c.R=1;};
  const ch=r=>Rn()<r*F*dt;/* r=回/秒 (レベルで増減) */
  if(p.ledge){if(p.ledge.t>.3&&ch(4)){if(Rn()<.55)c.J=1;else(p.ledge.s>0?c.L=2:c.R=2);}return c;}
  if(p.cling){if(ch(6))c.J=1;else(p.cling>0?c.R=1:c.L=1);return c;}
@@ -392,7 +415,7 @@ function ai(p){
  /* 相手が場外なら崖際で待つ(追って落ちない) */
  const oOff=o.y+o.h>m.y+30&&(o.x<m.x||o.x>m.x+m.w);
  const tx=oOff?clampN(o.x,m.x+34,m.x+m.w-34):px,mdx=tx-p.x,mdir=mdx<0?-1:1;
- const safe=d=>{const q=p.on;if(!p.ground||!q)return true;const nx=p.x+d*30;return nx>q.x-4&&nx<q.x+q.w+4;};
+ const safe=d=>{const q=p.on;if(!p.ground||!q)return true;if(blocks.indexOf(q)>=0)return true;const nx=p.x+d*30;return nx>q.x-4&&nx<q.x+q.w+4;};
  /* --- 飛び道具が来たら防御かジャンプで避ける --- */
  if(lv>=3&&p.ground&&a.sh<=0){for(const s of shots){if(!s.own||s.own===p||ally(p,s.own))continue;
    const sx=p.x-s.x;if(Math.abs(sx)<280&&Math.sign(sx)===Math.sign(s.vx||0)&&Math.abs(p.y+p.h/2-s.y)<56&&ch(6+lv*.4)){if(Rn()<.55){a.sh=.3;}else c.J=1;break;}}}
@@ -405,7 +428,7 @@ function ai(p){
  /* --- 反撃(相手の攻撃の後の隙) / コンボ継続 --- */
  const punish=a.oa>0&&o.atk<0&&!o.sp&&inR,combo=o.stun>0&&ax<100&&Math.abs(dy)<70;
  if((punish||combo)&&lv>=2&&(a.at<=(combo?.22:0))&&ch(combo?14:10)){
-  c.A=1;(rx<0?c.L=1:c.R=1);
+  c.A=1;go(fd(rx));
   const edge=o.x<m.x+110||o.x>m.x+m.w-110;
   if(dy<-40)c.U=1;else if(dy>40&&!p.ground)c.D=1;
   if(oh>(edge?55:95)&&Rn()<(hi?.7:.4))c.sm=1;
@@ -413,17 +436,17 @@ function ai(p){
  /* --- 崖際の待ち伏せ: 復帰してくる相手を弾く --- */
  if(oOff){
   const near=Math.abs(o.x-clampN(o.x,m.x,m.x+m.w))<170;
-  if(Math.abs(mdx)>22&&safe(mdir))(mdir<0?c.L=1:c.R=1);
-  else if(near&&ax<110&&dy>-30&&ch(5)){c.A=1;(rx<0?c.L=1:c.R=1);if(oh>50)c.sm=1;a.at=.5;}
-  else if(near&&p.bcd<=0&&ax<520&&a.sp<=0&&ch(1.2)){c.B='n';(rx<0?c.L=1:c.R=1);a.sp=2.2;}
+  if(Math.abs(mdx)>22&&safe(mdir))go(mdir);
+  else if(near&&ax<110&&dy>-30&&ch(5)){c.A=1;go(fd(rx));if(oh>50)c.sm=1;a.at=.5;}
+  else if(near&&p.bcd<=0&&ax<520&&a.sp<=0&&ch(1.2)){c.B='n';go(fd(rx));a.sp=2.2;}
   return c;}
  /* --- 移動(間合い管理) --- */
  const rng=hi?58:66,want=ax>rng;
  if(want){
-  if(safe(mdir))(mdir<0?c.L=1:c.R=1);
-  else if(dy>90&&ax<260&&ch(1.5))(mdir<0?c.L=1:c.R=1);/* 相手が下なら降りる */
-  else if(Math.abs(dy)<70&&ax>130&&ch(4)){c.J=1;(mdir<0?c.L=1:c.R=1);}/* 隣の足場へ跳ぶ */
- }else if(o.shOn&&ax<70&&Rn()<.05){/* ガード固めの相手には少し引いて崩す */(rx<0?c.R=1:c.L=1);}
+  if(Math.abs(mdx)>10&&safe(mdir))go(mdir);
+  else if(dy>90&&ax<260&&ch(1.5))go(mdir);/* 相手が下なら降りる */
+  else if(Math.abs(dy)<70&&ax>130&&ch(4)){c.J=1;go(mdir);}/* 隣の足場へ跳ぶ */
+ }else if(o.shOn&&ax<70&&Rn()<.05){/* ガード固めの相手には少し引いて崩す */go(-fd(rx));}
  /* --- 上下の追跡 --- */
  if(dy<-70){
   if(p.ground&&ax<90&&ch(5))c.J=1;
@@ -432,15 +455,15 @@ function ai(p){
  if(dy>70&&p.ground&&p.on&&!p.on.solid&&ax<160&&ch(3))c.D=1;
  /* --- 通常攻撃(連打しない/ガード中の相手には控えめ) --- */
  if(inR&&a.at<=0&&ch(o.shOn?1.5:5+lv*.3)){
-  c.A=1;(rx<0?c.L=1:c.R=1);
+  c.A=1;go(fd(rx));
   if(dy<-40)c.U=1;else if(dy>40&&!p.ground)c.D=1;
   if(oh>(hi?55:70)&&Rn()<(hi?.45:.3))c.sm=1;
   a.at=.45+Rn()*.8/F;return c;}
- if(a.at>0&&ax<60&&Rn()<.012*F)(rx<0?c.R=1:c.L=1);/* 攻撃後に少し離れる */
+ if(a.at>0&&ax<60&&Rn()<.012*F)go(-fd(rx));/* 攻撃後に少し離れる */
  /* --- 固有技(クールダウン制) --- */
  const id=p.ch.id;
  if(a.up<=0&&a.at<=.2&&p.ucd<=0&&ch(.7)&&(id===7||id===11?p.dmg>20&&ax>(id===11?160:220):id===0||id===14?ax<420:id===12||id===16?ax<190&&Math.abs(dy)<90:id===17?ax<150&&Math.abs(dy)<80:ax>60&&ax<330&&Math.abs(dy)<70)){
-  c.Q=1;(rx<0?c.L=1:c.R=1);a.up=4+Rn()*4;return c;}
+  c.Q=1;go(fd(rx));a.up=4+Rn()*4;return c;}
  /* --- 必殺技(長めのクールダウン、状況に合う候補からランダム) --- */
  if(a.sp<=0&&a.at<=.2&&ch(.9+lv*.05)){
   const g=p.ground,xc=(p.xcd||0)<=0,lvl=Math.abs(dy)<60,L=[];
@@ -455,7 +478,7 @@ function ai(p){
   if(!g&&dy>50&&ax<50&&p.x>m.x&&p.x<m.x+m.w)L.push('d');
   if(g&&ax<70&&Math.abs(dy)<40)L.push('d');
   if(dy<-90&&ax<60)L.push('u');
-  if(L.length){c.B=L[(Rn()*L.length)|0];(rx<0?c.L=1:c.R=1);a.sp=(2.8+Rn()*3.2)/(.6+lv*.08);}}
+  if(L.length){c.B=L[(Rn()*L.length)|0];go(fd(rx));a.sp=(2.8+Rn()*3.2)/(.6+lv*.08);}}
  return c;
 }
 function hurt(a,t,o){o=o||{};if(a!==t&&ally(a,t))return false;
