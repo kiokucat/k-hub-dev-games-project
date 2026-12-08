@@ -7,7 +7,7 @@
    ・CPUも復帰・牽制に使う */
 (function(){
 const TAU=Math.PI*2,R=Math.random;
-const RANGE=300,SPD=900,HOVER=1.1,BACK=950,HR=24,HJ_T=.9,MAXT=2;
+const RANGE=300,SPD=900,HOVER=1.1,BACK=950,HR=24,HJ_T=.9,MAXT=2,DASH=1150,DASH_T=.6;
 const HATS=[];
 const hook=(n,mk)=>{try{const o=window[n];if(typeof o==='function')window[n]=mk(o);}catch(e){}};
 const on=p=>!tut&&hatOn[p.i]!==false;
@@ -33,9 +33,9 @@ function capJump(q,h){
 
 /* ---- プレイヤー更新の前処理 ---- */
 function pre(p,dt){
- if(p.out||p.ko>0){killHat(p);p.hatN=0;p.hatB=false;p.hatJ=0;return;}
- p.hatJ=Math.max(0,(p.hatJ||0)-dt);
- if(p.ground||p.ledge||p.cling){p.hatN=0;p.hatB=false;p.hatJ=0;}
+ if(p.out||p.ko>0){killHat(p);p.hatN=0;p.hatB=false;p.hatJ=0;p.hd=0;return;}
+ p.hd=p.hd||0;p.hatJ=Math.max(0,(p.hatJ||0)-dt);
+ if(p.ground||p.ledge||p.cling){p.hatN=0;p.hatB=false;p.hatJ=0;p.hd=0;}
  if(!on(p)){return;}
  const k=p.keys,hu=!p.cpu;
  const sP=hu?!!pressed[k.s]:!!p.hatReq,jP=hu?!!pressed[k.u]:!!p.hatJreq;p.hatReq=0;p.hatJreq=0;
@@ -46,6 +46,14 @@ function pre(p,dt){
  const air=!p.ground&&!p.ledge&&!p.cling&&p.stun<=0&&p.atk<0&&!p.sp&&p.roll<=0&&!p.shOn&&!cut;
  if(sP&&air&&!hatOf(p)&&(p.hatN||0)<MAXT){
   const vd=hu?(keys[k.u]?-1:keys[k.d]?1:0):0;throwHat(p,vd);}
+ else if(sP&&air&&hatOf(p)&&p.hd<=0){p.hd=DASH_T;p.mn='ハットへ!';p.mnt=.5;snd();}/* 2回目の防御=ハットへ空中ダッシュ */
+ if(p.hd>0){
+  const q=hatOf(p);
+  if(!q||p.stun>0||p.ground||p.ledge||p.cling)p.hd=0;
+  else{p.hd-=dt;const dx=q.x-p.x,dy=q.y-(p.y+p.h/2),L=Math.hypot(dx,dy);
+   if(L<26){q.dead=true;p.hd=0;capJump(p,q);}
+   else{p.vx=dx/L*DASH;p.vy=dy/L*DASH;if(Math.abs(dx)>10)p.face=dx<0?-1:1;p.atk=-1;p.sp='';p.sj=Math.max(p.sj,.08);p.jp=false;
+    if(p.hd<=0){p.vx*=.4;p.vy*=.4;}}}}
 }
 hook('upd',o=>function(p,dt){try{pre(p,dt);}catch(e){}return o(p,dt);});
 
@@ -77,7 +85,9 @@ hook('ai',o=>function(p){const c=o(p);try{
  if(p.dummy||!on(p)||p.stun>0)return c;
  const lv=p.lv||5;if(lv<3)return c;
  if(p.hatJ>0&&!p.ground&&p.vy>-150&&p.vy<300&&R()<.3+lv*.05){p.hatJreq=1;c.J=0;}
- if(p.ground||p.ledge||p.cling||hatOf(p)||(p.hatN||0)>=MAXT)return c;
+ const hh=hatOf(p);
+ if(hh&&!p.ground&&p.hd<=0&&hh.own===p&&(hh.ph===1||hh.t>.25)&&p.y+p.h>plats[0].y-80&&R()<.3)p.hatReq=1;
+ if(p.ground||p.ledge||p.cling||hh||(p.hatN||0)>=MAXT)return c;
  const m=plats[0],mid=m.x+m.w/2,STEP60=1/60;
  const off=((p.x<m.x-5||p.x>m.x+m.w+5)&&p.y+p.h>m.y-60)||p.y+p.h>m.y+8;
  if(off){const toward=mid<p.x?-1:1;
@@ -90,7 +100,6 @@ hook('ai',o=>function(p){const c=o(p);try{
 function drawHat(h){
  const tm=performance.now()/1000,c=colP(h.own),ret=h.ph===2;
  ctx.save();
- if(LITE<2){ctx.globalAlpha=.3;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([6,8]);ctx.beginPath();ctx.moveTo(h.own.x,h.own.y+h.own.h/2);ctx.lineTo(h.x,h.y);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;}
  ctx.translate(h.x,h.y);
  const gr=h.ph===1?42:30;
  if(LITE<2){const g=ctx.createRadialGradient(0,0,4,0,0,gr);g.addColorStop(0,c+'aa');g.addColorStop(1,c+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,gr,0,TAU);ctx.fill();}
@@ -103,5 +112,5 @@ function drawHat(h){
 hook('drawFx',o=>function(top){o(top);if(!top||!HATS.length||state!=='play')return;for(const h of HATS)drawHat(h);});
 
 /* ---- ヘルプに追記 ---- */
-try{HELP_TXT[0].push(['h','ハット(キャッピー風)'],['p','キャラ選択の「ハット」ボタン(Vキー)でON/OFF。空中で防御ボタン=ハットを投げます(↑/↓を押しながらで斜め上/下)。最初の1回は投げた向きに推進力を得ます。ハットは先で回転して少し停滞し、持ち主のもとへ戻ります。落下中にハットの上へ着地するとキャップジャンプ!直後のジャンプが高くなります(1回の滞空につき1回)。ハットは相手に当たるとダメージを与えます。'] );}catch(e){}
+try{HELP_TXT[0].push(['h','ハット(キャッピー風)'],['p','キャラ選択の「ハット」ボタン(Vキー)でON/OFF。空中で防御ボタン=ハットを投げます(↑/↓を押しながらで斜め上/下)。最初の1回は投げた向きに推進力を得ます。ハットは先で回転して少し停滞し、持ち主のもとへ戻ります。ハットがある間にもう一度防御ボタン=ハットへ空中ダッシュ(触れるとキャップジャンプ)。落下中にハットの上へ着地するとキャップジャンプ!直後のジャンプが高くなります(1回の滞空につき1回)。ハットは相手に当たるとダメージを与えます。'] );}catch(e){}
 })();
