@@ -52,7 +52,7 @@ function chgRule(k,d){
  else{const lim={size:[0,SIZES.length-1],fin:[0,FINS.length-1],kbm:[0,KBMS.length-1],hd:[0,HDS.length-1],ser:[0,SERS.length-1],smt:[0,SMT.length-1],hp:[0,HPS.length-1],bz:[0,BZS.length-1]}[k];RULE[k]=clampN(RULE[k]+d,lim[0],lim[1]);if(k==='size')applyPerf();}
  saveRule();}
 /* ステージが大きいほど描画解像度の上限を下げて軽くする */
-function applyPerf(){const k=curK();let c=k>=2?1.25:k>=1.5?1.5:2;if(LITE>=1)c=1;if(c!==dprCap){dprCap=c;resize();}}
+function applyPerf(){const k=curK();let c=k>=2?1.25:k>=1.5?1.5:2;if(LITE>=1||window.SMASH_ONLINE)c=1;if(c!==dprCap){dprCap=c;resize();}}
 applyPerf();
 addEventListener('keydown',e=>{if(keyCfg){e.preventDefault();if(!e.repeat)cfgKey(e.code);return;}if(!keys[e.code])pressed[e.code]=true;keys[e.code]=true;
  if(e.code.startsWith('Arrow')||e.code==='Space'||e.code==='F1'||e.code==='F2'||e.code==='F3'||e.code==='F4')e.preventDefault();

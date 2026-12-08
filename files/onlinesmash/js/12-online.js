@@ -3,6 +3,9 @@
   const CONVEX_URL = "https://adjoining-rhinoceros-932.ap-southeast-2.convex.cloud";
   const SDK_BASE = "https://esm.sh/convex@1.51.1";
   const EVENT_KEYS = ["J", "A", "Q", "Z", "blk", "roll", "Lp", "Rp", "Dp", "smash", "B"];
+  // Low-end-device defaults: keep Convex writes modest and never queue stale frames.
+  const INPUT_INTERVAL_MS = 80;
+  const SNAPSHOT_INTERVAL_MS = 100;
   const PLAYER_FIELDS = [
     "x", "y", "vx", "vy", "face", "dmg", "stocks", "kc", "sdc", "dd", "stk",
     "out", "outT", "ko", "atk", "smash", "hit", "stun", "inv", "sh", "shOn",
@@ -13,9 +16,13 @@
     "dvOn", "dvf", "tx", "tfy", "fired", "col", "pamp", "hamp", "hs", "lht"
   ];
 
-  let client = null, api = null, unsubscribe = null, panel = null, hud = null;
+  let client = null, api = null, unsubscribe = null, matchUnsubscribe = null, panel = null, hud = null;
   let connected = false, currentRoom = null, credentials = null, pendingLaunch = false;
   let inputTimer = null, lastInputSend = 0, lastSnapshotSend = 0;
+  let inputInFlight = false, snapshotInFlight = false;
+  let snapshotSeq = 0, receivedSnapshotSeq = 0, appliedSnapshotSeq = 0;
+  let networkTargets = [], onlinePreviousLiteA = null;
+  let convexRttAverage = null, lastRttPaint = 0;
   let localClientId = null, localEventCounts = Object.fromEntries(EVENT_KEYS.map(k => [k, 0]));
   let hostHeld = {}, hostEventSeen = Object.fromEntries(EVENT_KEYS.map(k => [k, 0]));
   let hostEventPending = Object.fromEntries(EVENT_KEYS.map(k => [k, 0]));
@@ -48,6 +55,23 @@
     if (el) { el.textContent = text; el.style.color = bad ? "#ffb4b4" : "#bde8ff"; }
   }
 
+  function recordConvexRtt(startedAt) {
+    const sample = Math.max(0, performance.now() - startedAt);
+    convexRttAverage = convexRttAverage === null ? sample : convexRttAverage * 0.75 + sample * 0.25;
+    const now = performance.now();
+    if (now - lastRttPaint < 500) return;
+    lastRttPaint = now;
+    const el = document.getElementById("smash-online-hud-net");
+    if (el) el.textContent = `Convex RTT ${Math.round(convexRttAverage)} ms`;
+  }
+
+  function resetConvexRtt() {
+    convexRttAverage = null;
+    lastRttPaint = 0;
+    const el = document.getElementById("smash-online-hud-net");
+    if (el) el.textContent = "Convex RTT -- ms";
+  }
+
   function buildPanel() {
     if (panel) return panel;
     const style = document.createElement("style");
@@ -72,6 +96,7 @@
       #smash-online-message{font-size:12px;min-height:20px;color:#bde8ff;margin:10px 0}
       #smash-online-hud{position:fixed;z-index:12;top:10px;left:50%;transform:translateX(-50%);display:none;gap:10px;align-items:center;background:#111b39eF;border:1px solid #ffe27a;border-radius:10px;padding:7px 12px;color:white;font:12px system-ui}
       #smash-online-hud button{background:#8a2634;color:#fff;border:0;border-radius:6px;padding:5px 9px;font-weight:bold}
+      #smash-online-hud-net{padding:4px 7px;border-radius:6px;background:#ffffff12;color:#cfe8ff;font-variant-numeric:tabular-nums;white-space:nowrap}
       @media(max-width:520px){#smash-online-card{padding:16px}#smash-online-card .row{flex-wrap:wrap}#smash-online-card .row>*{flex:1 1 100%}}
     `;
     document.head.appendChild(style);
@@ -106,7 +131,7 @@
     document.body.appendChild(panel);
     hud = document.createElement("div");
     hud.id = "smash-online-hud";
-    hud.innerHTML = `<span id="smash-online-hud-label">ONLINE</span><button id="smash-online-hud-leave">退出</button>`;
+    hud.innerHTML = `<span id="smash-online-hud-label">ONLINE</span><span id="smash-online-hud-net">Convex RTT -- ms</span><button id="smash-online-hud-leave">退出</button>`;
     document.body.appendChild(hud);
 
     const charSel = panel.querySelector("#smash-online-character");
@@ -201,6 +226,7 @@
   }
   async function connectToRoom(code) {
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    if (matchUnsubscribe) { matchUnsubscribe(); matchUnsubscribe = null; }
     currentRoom = { code };
     unsubscribe = client.onUpdate(api.rooms.getByCode, { code }, onRoomUpdate, e => message(e.message || String(e), true));
     panel.querySelector("#smash-online-home").style.display = "none";
@@ -211,11 +237,9 @@
   function onRoomUpdate(room) {
     if (!room) { currentRoom = null; message("ルームが閉じられたか、見つかりません。", true); return; }
     currentRoom = room;
-    if (window.SMASH_ONLINE?.role === "guest" && room.snapshot) latestSnapshot = room.snapshot;
-    renderLobby(room);
-    const me = room.players.find(p => p.clientId === clientId());
-    const other = room.players.find(p => p.clientId !== clientId());
-    if (window.SMASH_ONLINE?.role === "host" && other?.input) processRemoteInput(other);
+    // This subscription is deliberately lobby-only. Match snapshots and inputs
+    // use separate documents/queries, so a 10 Hz game update cannot rebuild the lobby.
+    if (room.status === "lobby") renderLobby(room);
     if (room.status === "playing" && !pendingLaunch && !window.SMASH_ONLINE) {
       pendingLaunch = true;
       startOnlineMatch(room).catch(e => { pendingLaunch = false; message("試合開始エラー: " + e.message, true); });
@@ -277,6 +301,26 @@
     } catch (e) { message(e.message || String(e), true); }
   }
 
+  function subscribeMatchChannel(room, role) {
+    if (matchUnsubscribe) { matchUnsubscribe(); matchUnsubscribe = null; }
+    if (!credentials || !client) return;
+    if (role === "host") {
+      matchUnsubscribe = client.onUpdate(api.rooms.getGuestInput, {
+        code: credentials.code, clientId: credentials.clientId, token: credentials.token
+      }, record => {
+        if (record) processRemoteInput(record);
+      }, e => message("入力受信エラー: " + (e.message || String(e)), true));
+    } else {
+      matchUnsubscribe = client.onUpdate(api.rooms.getSnapshot, {
+        code: credentials.code, clientId: credentials.clientId, token: credentials.token
+      }, record => {
+        if (!record || !record.snapshot || record.seq <= receivedSnapshotSeq) return;
+        receivedSnapshotSeq = record.seq;
+        latestSnapshot = { seq: record.seq, snapshot: record.snapshot };
+      }, e => message("状態受信エラー: " + (e.message || String(e)), true));
+    }
+  }
+
   async function startOnlineMatch(room) {
     const host = room.players.find(p => p.clientId === room.hostClientId);
     const guest = room.players.find(p => p.clientId !== room.hostClientId);
@@ -287,6 +331,18 @@
       role, code: room.code, clientId: credentials.clientId, token: credentials.token,
       hostClientId: room.hostClientId, lastRemoteSeq: 0, host, guest
     };
+    latestSnapshot = null;
+    receivedSnapshotSeq = 0; appliedSnapshotSeq = 0; snapshotSeq = 0;
+    resetConvexRtt();
+    networkTargets = []; inputInFlight = false; snapshotInFlight = false;
+    // Online matches use the built-in low-effects mode and a 1x canvas scale.
+    // Do not change the user's saved graphics preference.
+    if (typeof LITE_A !== "undefined") {
+      onlinePreviousLiteA = LITE_A;
+      LITE_A = Math.max(LITE_A, 1);
+      if (typeof setLite === "function") setLite();
+    }
+    if (typeof applyPerf === "function") applyPerf();
     const rules = (typeof ruleNorm === "function") ? ruleNorm(room.rule || {}) : (room.rule || {});
     nPl = 2;
     slotChar[0] = host.characterId; slotChar[1] = guest.characterId;
@@ -306,7 +362,6 @@
       window._smashOnlineSeq = 0;
       window._smashOnlineLastB = "n";
       window._smashOnlineOutgoing = null;
-      latestSnapshot = room.snapshot || null;
     }
     if (role === "host") {
       hostHeld = {};
@@ -316,12 +371,13 @@
     }
     hud.style.display = "flex";
     hud.querySelector("#smash-online-hud-label").textContent = `ONLINE · ${room.code} · ${role === "host" ? "HOST" : "GUEST"}`;
+    subscribeMatchChannel(room, role);
     message("オンライン対戦を開始しました。");
   }
 
   function processRemoteInput(remote) {
     const s = remote.input || {};
-    const seq = remote.inputSeq || 0;
+    const seq = remote.seq || 0;
     const session = window.SMASH_ONLINE;
     if (!session || seq <= session.lastRemoteSeq) return;
     session.lastRemoteSeq = seq;
@@ -412,23 +468,32 @@
       at: Date.now(), state, gt, tl, overT, cntd: packValue(cntd),
       players: pp,
       plats: plats.map(p => ({ x: p.x, y: p.y, vx: p.vx || 0 })),
-      cam: { x: cam.x, y: cam.y, z: cam.z },
       shots: packValue(shots), blocks: packValue(blocks), items: packValue(items),
       lavas: packValue(lavas), finals: packValue(finals), cut: packValue(cut),
-      quakes: packValue(quakes), parts: packValue(parts.slice(-160)), fx: packValue(fx.slice(-100)),
+      // Cosmetic particles, hit flashes, camera shake and trails are intentionally
+      // local-only. They are expensive to serialize and do not affect game rules.
       RES: state === "over" ? packValue({ dr: RES?.dr, T: RES?.T, aw: RES?.aw }) : null
     };
   }
-  function applySnapshot(s) {
-    if (!s || !Array.isArray(s.players) || !players || players.length !== 2) return;
-    latestSnapshot = s;
+  function applySnapshot(s, seq) {
+    if (!s || !Array.isArray(s.players) || !players || players.length !== 2 || seq <= appliedSnapshotSeq) return;
+    appliedSnapshotSeq = seq;
     for (let i = 0; i < Math.min(2, s.players.length); i++) {
       const src = s.players[i], dst = players[i];
       if (!src || !dst) continue;
-      for (const k of PLAYER_FIELDS) if (src[k] !== undefined) dst[k] = unpackValue(src[k]);
+      const tx = Number(src.x), ty = Number(src.y);
+      if (Number.isFinite(tx) && Number.isFinite(ty)) {
+        if (!networkTargets[i]) { dst.x = tx; dst.y = ty; }
+        networkTargets[i] = { x: tx, y: ty };
+      }
+      // Position is interpolated locally between network snapshots. All other
+      // authoritative gameplay values are applied once per new snapshot.
+      for (const k of PLAYER_FIELDS) {
+        if (k === "x" || k === "y") continue;
+        if (src[k] !== undefined) dst[k] = unpackValue(src[k]);
+      }
     }
     if (Array.isArray(s.plats)) s.plats.forEach((q, i) => { if (plats[i]) { plats[i].x = q.x; plats[i].y = q.y; plats[i].vx = q.vx || 0; } });
-    if (s.cam) { cam.x = s.cam.x; cam.y = s.cam.y; cam.z = s.cam.z; }
     gt = s.gt ?? gt; tl = s.tl ?? tl; overT = s.overT ?? overT;
     if (s.cntd !== undefined) cntd = unpackValue(s.cntd);
     if (s.shots) shots = unpackValue(s.shots) || [];
@@ -437,42 +502,65 @@
     if (s.lavas) lavas = unpackValue(s.lavas) || [];
     if (s.finals) finals = unpackValue(s.finals) || [];
     if (s.cut !== undefined) cut = unpackValue(s.cut);
-    if (s.quakes) quakes = unpackValue(s.quakes) || [];
-    if (s.parts) parts = unpackValue(s.parts) || [];
-    if (s.fx) fx = unpackValue(s.fx) || [];
     if (s.state === "over" && state !== "over") {
       state = "over";
       try { buildResult(); } catch (_) { RES = null; }
       winner = RES?.dr ? null : (RES?.gs?.[0]?.ps?.[0] || players[0]);
     }
   }
-  window.smashOnlineGuestStep = function () {
+  function interpolateGuestState(rd) {
+    if (!Number.isFinite(rd) || rd <= 0) return;
+    const amount = 1 - Math.exp(-18 * Math.min(rd, 0.05));
+    for (let i = 0; i < networkTargets.length && i < players.length; i++) {
+      const target = networkTargets[i], p = players[i];
+      if (!target || !p) continue;
+      p.x += (target.x - p.x) * amount;
+      p.y += (target.y - p.y) * amount;
+    }
+  }
+  window.smashOnlineGuestStep = function (rd) {
     sampleGuestInput();
-    if (latestSnapshot) applySnapshot(latestSnapshot);
+    if (latestSnapshot && latestSnapshot.seq > appliedSnapshotSeq) {
+      applySnapshot(latestSnapshot.snapshot, latestSnapshot.seq);
+    }
+    interpolateGuestState(rd);
   };
   window.smashOnlineHostStep = function () {
     if (window.SMASH_ONLINE?.role !== "host" || !client || !credentials || !currentRoom || (state !== "play" && state !== "over")) return;
+    if (snapshotInFlight) return; // coalesce: never build a queue of stale frames
     const now = performance.now();
-    if (now - lastSnapshotSend < 66) return;
+    if (now - lastSnapshotSend < SNAPSHOT_INTERVAL_MS) return;
     lastSnapshotSend = now;
+    const seq = ++snapshotSeq;
     const snapshot = makeSnapshot();
+    snapshotInFlight = true;
+    const requestStartedAt = performance.now();
     client.mutation(api.rooms.publishSnapshot, {
-      code: credentials.code, clientId: credentials.clientId, token: credentials.token, snapshot
-    }).catch(e => message("同期エラー: " + e.message, true));
+      code: credentials.code, clientId: credentials.clientId, token: credentials.token, seq, snapshot
+    }).then(() => recordConvexRtt(requestStartedAt))
+      .catch(e => message("同期エラー: " + e.message, true))
+      .finally(() => { snapshotInFlight = false; });
   };
 
   function sendGuestInput() {
-    if (window.SMASH_ONLINE?.role !== "guest" || !client || !credentials || !window._smashOnlineOutgoing) return;
+    if (window.SMASH_ONLINE?.role !== "guest" || !client || !credentials || !window._smashOnlineOutgoing || inputInFlight) return;
     const now = performance.now();
-    if (now - lastInputSend < 50) return;
+    if (now - lastInputSend < INPUT_INTERVAL_MS) return;
     lastInputSend = now;
     const seq = (window._smashOnlineSeq = (window._smashOnlineSeq || 0) + 1);
+    // Send only the newest input state. If the network is slow, intermediate
+    // frames are dropped instead of building a delayed mutation backlog.
     const input = window._smashOnlineOutgoing;
+    inputInFlight = true;
+    const requestStartedAt = performance.now();
     client.mutation(api.rooms.sendInput, {
       code: credentials.code, clientId: credentials.clientId, token: credentials.token, seq, input
-    }).catch(e => message("入力送信エラー: " + e.message, true));
+    }).then(() => recordConvexRtt(requestStartedAt))
+      .catch(e => message("入力送信エラー: " + e.message, true))
+      .finally(() => { inputInFlight = false; });
   }
-  inputTimer = setInterval(sendGuestInput, 50);
+
+  inputTimer = setInterval(sendGuestInput, 40);
 
   async function leaveRoom() {
     try {
@@ -481,8 +569,16 @@
       });
     } catch (e) { console.warn("SMASH online leave:", e); }
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    if (matchUnsubscribe) { matchUnsubscribe(); matchUnsubscribe = null; }
     credentials = null; currentRoom = null; pendingLaunch = false; latestSnapshot = null;
+    receivedSnapshotSeq = 0; appliedSnapshotSeq = 0; snapshotSeq = 0; networkTargets = [];
+    resetConvexRtt();
     window.SMASH_ONLINE = null;
+    if (onlinePreviousLiteA !== null && typeof LITE_A !== "undefined") {
+      LITE_A = onlinePreviousLiteA; onlinePreviousLiteA = null;
+      if (typeof setLite === "function") setLite();
+    }
+    if (typeof applyPerf === "function") applyPerf();
     if (hud) hud.style.display = "none";
     closePanel();
     if (typeof state !== "undefined") { state = "title"; tPhase = 1; tSel = 0; }
@@ -496,6 +592,8 @@
     if (window.SMASH_ONLINE_UI_OPEN) { e.stopImmediatePropagation(); }
   }, true);
   window.addEventListener("beforeunload", () => {
+    if (unsubscribe) unsubscribe();
+    if (matchUnsubscribe) matchUnsubscribe();
     if (client) client.close();
     if (inputTimer) clearInterval(inputTimer);
   });
