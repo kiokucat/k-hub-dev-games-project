@@ -1244,7 +1244,22 @@ show()})()});
     <div class="tl-scroll" id="tlScroll"><div class="tl-inner" id="tlInner" style="width: 37719.1px;"><canvas id="tl" width="1278" height="212" style="width: 1278px; cursor: ew-resize; touch-action: pan-x;"></canvas></div></div>
   </div>
 
-  <div class="pads" aria-label="採譜パッド" title="右クリックで、そのパッドのキーを変えられます">
+  <section class="bpmg" id="bpmGraph" aria-label="BPMの変化">
+  <div class="bpmg-head"><b>BPMの変化</b><span id="bpmgInfo" class="bpmg-info"></span></div>
+  <canvas id="bpmgCv" height="150"></canvas>
+  <div class="bpmg-list" id="bpmgList"></div>
+</section>
+<style>
+.bpmg{margin:10px 0 14px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.02)}
+.bpmg-head{display:flex;gap:12px;align-items:baseline;font-size:13px;color:var(--ink)}
+.bpmg-info{color:var(--muted);font-size:12px}
+#bpmgCv{display:block;width:100%;height:150px;cursor:pointer;margin-top:6px}
+.bpmg-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:84px;overflow:auto}
+.bpmg-list button{font:inherit;font-size:12px;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:2px 8px;cursor:pointer;font-variant-numeric:tabular-nums}
+.bpmg-list button:hover{border-color:var(--ka)}
+.bpmg-list .up{color:#e8573f}.bpmg-list .dn{color:#3aa6d8}
+</style>
+<div class="pads" aria-label="採譜パッド" title="右クリックで、そのパッドのキーを変えられます">
     <button class="pad ka" data-k="2">カッ<kbd>D</kbd></button>
     <button class="pad don" data-k="1">ドン<kbd>F</kbd></button>
     <button class="pad blank" data-k="0" title="止めているときに押すと、その位置の音符を消して次へ進みます（何も置かずに1つ進む）">空白<kbd>H</kbd></button>
@@ -1366,7 +1381,7 @@ show()})()});
       <p class="help">曲の音はそのままにして、テンポのゆれに合わせて譜面の側に BPM変化の札（青）を自動で入れます。小節の頭に入ります。</p>
       <ul class="help help-list">
         <li>譜面を作る前に使ってください。あとで使うと、置いてある音符が曲の音からずれます。</li>
-        <li>少しずつゆれる曲向けです。途中で大きくテンポが変わる曲は、自動では付けられません。その場合は、道具の「BPM変化」で自分で置いてください。</li>
+        <li>少しずつゆれる曲にも、途中でテンポが大きく変わる曲にも使えます（4拍子のままテンポだけが変わる曲向け。拍子が変わる曲は追えません）。うまく合わないときは、道具の「BPM変化」で自分で置いてください。</li>
         <li>自分で置くときは、音を伸び縮みさせていない元の曲を使ってください。「テンポ固定」をした曲なら、「元の音源に戻す」で戻せます。</li>
       </ul>
       <div class="row">
@@ -6672,6 +6687,10 @@ var e,t;e=this,t=function(){function e(e,t,r){return t in e?Object.definePropert
     qs("#recBtn").classList.add("on");
     qs("#recLabel").textContent = t("採譜中");
     let fnAudioBufferResult = flag3 ? fnAudioBuffer() : max;
+    if (!flag3 && fnAudioBufferResult >= getFixed() - 0.1) {
+      fnAudioBufferResult = num16 > fn2() && num16 < getFixed() - 0.1 ? num16 : Math.max(0, fn2());
+      max = fnAudioBufferResult;
+    }
     const loopOn = getLoopOn();
     if (loopOn && (fnAudioBufferResult < loopOn[0] || fnAudioBufferResult >= loopOn[1] - 0.05)) {
       fnAudioBufferResult = loopOn[0];
@@ -10197,6 +10216,13 @@ var e,t;e=this,t=function(){function e(e,t,r){return t in e?Object.definePropert
     }
     const target = ev2.target;
     if (target.matches && target.matches("input:not([type=checkbox]):not([type=range]), textarea, select")) {
+      if (!ev2.ctrlKey && !ev2.metaKey && !ev2.altKey && (ev2.code === "Space" && target.matches("select, input[type=number]") || ev2.code === "KeyR" && target.matches("input[type=number]"))) {
+        ev2.preventDefault();
+        if (!ev2.repeat) {
+          target.blur();
+          fnFn37();
+        }
+      }
       return;
     }
     if ((ev2.ctrlKey || ev2.metaKey) && ev2.code === "KeyZ") {
@@ -10802,7 +10828,7 @@ var e,t;e=this,t=function(){function e(e,t,r){return t in e?Object.definePropert
     weakMap2.set(fixed4, obj5);
     return obj5;
   }
-  function fnFn47(fnWeakMap2Result) {
+  function fnFn47(fnWeakMap2Result, sectional) {
     const {
       env: env,
       FPS: fPS,
@@ -10866,9 +10892,105 @@ var e,t;e=this,t=function(){function e(e,t,r){return t in e?Object.definePropert
       }
       return arr17.reverse();
     };
-    const arr15 = fnFn75(null, 100);
+    // 拍の間隔が途中で変わってもよい追い方（BPMが区間ごとに変わる曲用）。
+    // 「前の拍の間隔」とのずれにだけ罰を付け、曲全体のBPMには弱い罰しか付けない。
+    const fnSecBeats = () => {
+      const ds = fPS > 150 ? 2 : 1;
+      const fps2 = fPS / ds;
+      const n2 = Math.floor(envLen / ds);
+      const e2 = new Float32Array(n2);
+      for (let i = 0; i < n2; i++) {
+        let m = 0;
+        for (let k = 0; k < ds; k++) {
+          m = Math.max(m, f64[i * ds + k]);
+        }
+        e2[i] = m;
+      }
+      const p0 = fps2 * 60 / song.bpm;
+      const jMin = Math.max(Math.round(fps2 * 60 / 230), Math.round(p0 * 0.5));
+      const jMax = Math.min(Math.round(fps2 * 60 / 50), Math.round(p0 * 2));
+      if (jMax <= jMin + 2 || n2 < jMax * 4) {
+        return [];
+      }
+      const J = jMax - jMin + 1;
+      const MU = 1;
+      const LAM = 40;
+      const RATIO = 2.2;
+      const KAPPA = 0.6;
+      const prior = new Float32Array(J);
+      const tr = new Float32Array(J * J);
+      for (let a = 0; a < J; a++) {
+        const la = Math.log((jMin + a) / p0);
+        prior[a] = MU * la * la;
+        for (let c = 0; c < J; c++) {
+          const lc = Math.log((jMin + a) / (jMin + c));
+          tr[a * J + c] = LAM * Math.min(lc * lc, 0.12);
+        }
+      }
+      // 拍ごとに「ふだんの強さ」を引く。弱い裏拍まで拍に数えて倍速になるのを防ぐ
+      const sortedE = Float32Array.from(e2).sort();
+      const kappa = KAPPA * sortedE[Math.floor(n2 * 0.99)];
+      const F = new Float32Array(n2 * J);
+      const B = new Int16Array(n2 * J).fill(-1);
+      for (let i = 0; i < n2; i++) {
+        for (let a = 0; a < J; a++) {
+          const j = jMin + a;
+          let best = 0;
+          let bj = -1;
+          const pi = i - j;
+          if (pi >= 0) {
+            const lo = Math.max(0, Math.ceil(j / RATIO) - jMin);
+            const hi = Math.min(J - 1, Math.floor(j * RATIO) - jMin);
+            for (let c = lo; c <= hi; c++) {
+              const v = F[pi * J + c] - tr[a * J + c];
+              if (v > best) {
+                best = v;
+                bj = c;
+              }
+            }
+          }
+          F[i * J + a] = e2[i] - kappa - prior[a] + best;
+          B[i * J + a] = bj;
+        }
+      }
+      let bi = n2 - 1;
+      let ba = 0;
+      for (let i = 0; i < n2; i++) {
+        for (let a = 0; a < J; a++) {
+          if (F[i * J + a] > F[bi * J + ba]) {
+            bi = i;
+            ba = a;
+          }
+        }
+      }
+      const beats = [];
+      for (let i = bi, a = ba;;) {
+        beats.push(i);
+        const pj = B[i * J + a];
+        const pi = i - (jMin + a);
+        if (pj < 0 || pi < 0) {
+          break;
+        }
+        i = pi;
+        a = pj;
+      }
+      beats.reverse();
+      return beats.map(b => {
+        const c = b * ds;
+        let m = Math.min(envLen - 1, c);
+        for (let k = Math.max(0, c - 2); k <= Math.min(envLen - 1, c + 3); k++) {
+          if (f64[k] > f64[m]) {
+            m = k;
+          }
+        }
+        return m;
+      });
+    };
+    const arr15 = sectional ? fnSecBeats() : fnFn75(null, 100);
     let listMapped4;
-    if (arr15.length >= 40) {
+    if (sectional) {
+      listMapped4 = arr15.map(item => item / fPS + t0);
+    } else if (arr15.length >= 40) {
       const arr17 = [];
       for (let i = 1; i < arr15.length; i++) {
         arr17.push(arr15[i] - arr15[i - 1]);
@@ -10914,6 +11036,19 @@ var e,t;e=this,t=function(){function e(e,t,r){return t in e?Object.definePropert
       let num48 = 0;
       let num49 = 0;
       for (let j = max5; j <= min; j++) {
+        if (sectional && j !== i) {
+          const d0 = arr16[Math.min(i + 1, listLen - 1)] - arr16[Math.min(i, listLen - 2)];
+          let same = true;
+          for (let k = Math.min(i, j); k < Math.max(i, j); k++) {
+            if (Math.abs((arr16[k + 1] - arr16[k]) / d0 - 1) > 0.06) {
+              same = false;
+              break;
+            }
+          }
+          if (!same) {
+            continue;
+          }
+        }
         num45 += j;
         num46 += arr16[j];
         num47 += j * j;
@@ -11263,6 +11398,54 @@ var e,t;e=this,t=function(){function e(e,t,r){return t in e?Object.definePropert
       tempo: arr15
     };
   }
+  // 小節の位置（秒）の並びから、BPM と BPM変化 を求める。
+  // 「ほぼ一定の速さが続く区間」ごとに区切り、各区間の終わりが実際の小節の位置にぴったり着くように BPM を決める。
+  // 途中でテンポが大きく変わる曲も、少しずつゆれる曲も、同じやり方で扱える。
+  function fnFn48s(arr16) {
+    const fn35 = num46 => Math.round(num46 * 1000) / 1000;
+    const getMin2 = arg => Math.min(999, Math.max(30, arg));
+    const n = arr16.length;
+    const TOL = 0.02;
+    const tempo = [];
+    let bpm0 = song.bpm;
+    let cur = 0;
+    let pos = arr16[0];
+    let s = 0;
+    while (s < n - 1) {
+      let e = s + 1;
+      for (let c = s + 2; c < n; c++) {
+        let ok = true;
+        for (let k = s + 1; k < c; k++) {
+          if (Math.abs(arr16[k] - (arr16[s] + (arr16[c] - arr16[s]) * (k - s) / (c - s))) > TOL) {
+            ok = false;
+            break;
+          }
+        }
+        if (!ok) {
+          break;
+        }
+        e = c;
+      }
+      const dur = arr16[e] - pos;
+      let bpm = dur > 0.05 * (e - s) ? fn35(getMin2((e - s) * 240 / dur)) : cur || bpm0;
+      if (!cur) {
+        bpm0 = bpm;
+        cur = bpm;
+      } else if (Math.abs(bpm / cur - 1) >= 0.003) {
+        tempo.push({
+          tick: s * ticksPerMeasure,
+          bpm: bpm
+        });
+        cur = bpm;
+      }
+      pos += (e - s) * 240 / cur;
+      s = e;
+    }
+    return {
+      bpm0: bpm0,
+      tempo: tempo
+    };
+  }
   qs("#matchBtn").onclick = renderFixDelete;
   async function renderFixDelete() {
     if (flag14) {
@@ -11285,13 +11468,13 @@ var e,t;e=this,t=function(){function e(e,t,r){return t in e?Object.definePropert
       renderI("#fixProg", 0, t("拍の位置を解析中…"));
       await getPromise();
       const fnWeakMap2Result = await fnWeakMap2(fixed, num43 => renderI("#fixProg", num43 * 0.9, t("拍の位置を解析中…")));
-      const arr15 = fnFn47(fnWeakMap2Result);
+      const arr15 = fnFn47(fnWeakMap2Result, true);
       if (arr15.length < 5) {
         renderToast(t("拍を見つけられませんでした"));
         renderI("#fixProg", 1, "");
         return;
       }
-      const objTempoBpm0 = fnFn48(arr15);
+      const objTempoBpm0 = fnFn48s(arr15);
       fnFn7();
       song.bpm = objTempoBpm0.bpm0;
       fnFn13(() => setTempo(objTempoBpm0.tempo.map(tempoItem => ({
@@ -16414,7 +16597,58 @@ var e,t;e=this,t=function(){function e(e,t,r){return t in e?Object.definePropert
     objOffsetParent2.setAttribute("aria-pressed", String(flag34));
     setupTagListBody();
   }
-  qs("#tagListBtn").addEventListener("click", ev2 => {
+  /* BPMグラフ */
+(() => {
+  const cv = qs("#bpmgCv"), list = qs("#bpmgList"), info = qs("#bpmgInfo");
+  if (!cv) return;
+  let key = "", nM = 1, segsX = [];
+  const fmt = v => String(Math.round(v * 100) / 100);
+  const xOfTick = tk => { const m = tickToMeasure(tk); const a = measureStartTick(m), b = measureStartTick(m + 1); return m + (b > a ? (tk - a) / (b - a) : 0); };
+  const jump = tk => { const sec = tickToSec(tk); if (flag3) renderPlayBtn2(); max = sec; tlScrollEl.scrollLeft = Math.max(0, (sec - fn2()) * num12 - tlScrollEl.clientWidth * 0.3); drawLoopOn(); renderClock(); };
+  function draw() {
+    const segs = getTempoSegments();
+    nM = Math.max(1, fnFixed());
+    const W = cv.clientWidth || 600, H = 150, dpr = devicePixelRatio || 1;
+    if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+    const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    const cs = getComputedStyle(document.body), ink = cs.getPropertyValue("--ink") || "#ddd", mut = cs.getPropertyValue("--muted") || "#888", acc = cs.getPropertyValue("--ka") || "#3aa6d8";
+    const bs = segs.map(s => s.bpm); let lo = Math.min(...bs), hi = Math.max(...bs);
+    if (hi - lo < 1) { lo -= 10; hi += 10; } const pad = (hi - lo) * .12; lo -= pad; hi += pad;
+    const L = 44, R = 10, T = 10, B = 20, px = x => L + x / nM * (W - L - R), py = v => T + (hi - v) / (hi - lo) * (H - T - B);
+    c.font = "11px sans-serif"; c.fillStyle = mut; c.strokeStyle = "rgba(128,128,128,.25)"; c.lineWidth = 1;
+    for (let i = 0; i <= 3; i++) { const v = lo + (hi - lo) * i / 3, y = py(v); c.beginPath(); c.moveTo(L, y); c.lineTo(W - R, y); c.stroke(); c.textAlign = "right"; c.fillText(fmt(v), L - 4, y + 4); }
+    const step = Math.max(1, Math.ceil(nM / Math.max(1, (W - L) / 50))); c.textAlign = "center";
+    for (let m = 0; m < nM; m += step) c.fillText(m + 1, px(m + .5), H - 5);
+    segsX = segs.map(s => ({ x: xOfTick(s.tick), bpm: s.bpm, tick: s.tick }));
+    c.strokeStyle = acc; c.lineWidth = 2; c.beginPath();
+    segsX.forEach((s, i) => { const x0 = px(s.x), x1 = px(i + 1 < segsX.length ? segsX[i + 1].x : nM), y = py(s.bpm); if (i) c.lineTo(x0, y); else c.moveTo(x0, y); c.lineTo(x1, y); });
+    c.stroke(); c.fillStyle = acc;
+    segsX.forEach((s, i) => { if (i) { c.beginPath(); c.arc(px(s.x), py(s.bpm), 3, 0, 7); c.fill(); } });
+    const cur = xOfTick(secToTick(fnAudioBuffer())); c.strokeStyle = "#e8573f"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(px(cur), T); c.lineTo(px(cur), H - B); c.stroke();
+    cv._px = px;
+  }
+  function buildList() {
+    const segs = getTempoSegments(); list.textContent = "";
+    info.textContent = segs.length > 1 ? "変化 " + (segs.length - 1) + " か所 ／ 最小 " + fmt(Math.min(...segs.map(s => s.bpm))) + " 〜 最大 " + fmt(Math.max(...segs.map(s => s.bpm))) : "BPM " + fmt(song.bpm) + " で一定（変化なし）";
+    segs.forEach((s, i) => {
+      const b = document.createElement("button"), m = tickToMeasure(s.tick), off = s.tick - measureStartTick(m);
+      const d = i ? s.bpm - segs[i - 1].bpm : 0;
+      b.innerHTML = (m + 1) + "小節" + (off ? "途中" : "") + "：<b>" + fmt(s.bpm) + "</b>" + (i ? ` <span class="${d > 0 ? "up" : "dn"}">${d > 0 ? "▲" : "▼"}${fmt(Math.abs(d))}</span>` : "");
+      b.title = "クリックでこの場所へ"; b.onclick = () => jump(s.tick); list.append(b);
+    });
+  }
+  cv.addEventListener("click", e => {
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, W = r.width, m = Math.floor((x - 44) / (W - 54) * nM);
+    if (m >= 0 && m < nM) jump(measureStartTick(m));
+  });
+  setInterval(() => {
+    let k; try { k = tempoVer + "|" + song.bpm + "|" + song.offset + "|" + measVer + "|" + fnFixed() + "|" + cv.clientWidth; } catch (e) { return; }
+    const cur = Math.round(fnAudioBuffer() * 20);
+    if (k !== key) { key = k; buildList(); draw(); cv._cur = cur; }
+    else if (cur !== cv._cur) { cv._cur = cur; draw(); }
+  }, 150);
+})();
+qs("#tagListBtn").addEventListener("click", ev2 => {
     ev2.stopPropagation();
     fnTagList();
   });
